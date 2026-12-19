@@ -1,0 +1,36 @@
+# Local builds, deliverables and experiments
+/.local/
+/work/
+/outputs/
+/publish/
+/qa/
+/artifacts/
+/check-*/
+/ObliviousCheck-*/
+/Oblivious-*.zip
+**/[Bb]in/
+**/[Oo]bj/
+**/TestResults/
+**/AppPackages/
+**/.vs/
+**/.idea/
+*.user
+*.suo
+*.pdb
+*.log
+*.mp4
+*.zip
+
+# Preferences, weather cache and personal credentials
+**/Cache/
+settings.json
+forecast-*.json
+.env
+.env.*
+*.pfx
+*.p12
+*.snk
+*.key
+*.pem
+Thumbs.db
+Desktop.ini

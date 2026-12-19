@@ -1,0 +1,8 @@
+# Preserve the verified source archive byte-for-byte on Windows.
+* -text
+*.png binary
+*.ico binary
+*.jpg binary
+*.zip binary
+*.mp4 binary
+*.pdf binary
