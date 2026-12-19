@@ -1,6 +1,28 @@
-# Oblivious 3.0
+# Oblivious
 
-Windows 11 x64 天气应用。窗口、标题栏、控件和弹出层使用 C#、原生 WinUI 3 XAML 与 Fluent 设计。山湖背景来自 GPT 图片生成工具，动画通过 Win2D 和 Microsoft.UI.Composition 在本地实时绘制。运行版包含运行时，无需开发环境或图片服务密钥。
+**Windows 11 天气应用** · WinUI 3 · Fluent UI · Win2D
+
+[下载 Windows x64 便携版](https://github.com/wuguoran20070608-arch/Oblivious/releases/download/v3.0.0/Oblivious-3.0-Windows-x64.zip) · [查看 3.0 发布说明和校验值](https://github.com/wuguoran20070608-arch/Oblivious/releases/tag/v3.0.0) · [构建源码](#在-windows-x64-上构建)
+
+![晴日里，旅行者迎风扶住帽檐，湖面、花草与枝叶随风变化](docs/wind.png)
+
+选一座城市，查看最多 48 小时的逐小时趋势和未来七天的预报。风向和风速会改变湖面与草木的运动，体感温度决定旅行者的衣物。可以打开场景演示，试着让风从静止升至 34 km/h，再升至 45 km/h，观察旅行者怎样扶住帽檐、收起帽子。
+
+| 常用操作 | 快捷键 |
+| --- | --- |
+| 搜索城市 | Ctrl+F |
+| 查看次日当地 08:00 的风速 | Ctrl+M |
+| 回到原来的时段或退出演示 | Esc |
+| 刷新实况 | F5 |
+
+<details>
+<summary>展开查看实况首页</summary>
+
+![夜间实况、逐小时曲线、七日预报、风速、相对湿度与日出日落](docs/forecast.png)
+
+</details>
+
+窗口、控件与弹出层使用原生 WinUI 3 XAML。景色来自 GPT 图片生成工具，场景由 Win2D 和 Microsoft.UI.Composition 在本地实时绘制。便携版包含运行时，无需开发环境或图片服务密钥。
 
 ## 第一次使用
 
