@@ -1,0 +1,75 @@
+Oblivious 3.4 · 气象与地理资料
+2026-12-21  |  本地非商业检查版  |  Windows x64
+
+以下各机构和贡献者保留各自权利。本软件自行制作界面、中文说明、时间及单位转换、统计、重采样、颜色与图形。数据提供者没有为本软件背书。预报、再分析、格点估计、常年统计和观测的含义不同。重大天气请查看当地气象部门正式通告。第三方可修改服务范围、访问条件、可用数据与限额。商业使用、批量部署或公开分发前需重新检查适用条款。
+
+一　天气、地名和空气质量
+
+• Weather data by Open-Meteo. 预报、逐时、历史再分析、近期归档模型预报、常年统计原始数据、区域格点和地名检索。地名检索亦使用 GeoNames。天气码在本地转换为图标与中文文本。登记地点按城市或区县代表点查询。预报以返回的有效时次为准。
+  https://open-meteo.com/en/docs
+  https://open-meteo.com/en/docs/historical-weather-api
+  https://open-meteo.com/en/docs/geocoding-api
+  https://www.geonames.org/
+  https://open-meteo.com/en/terms
+  https://open-meteo.com/en/pricing
+  https://creativecommons.org/licenses/by/4.0/
+
+• ERA5 气候再分析由 ECMWF 代表欧盟 Copernicus Climate Change Service (C3S) 制作，经 Open-Meteo 提供。应用选择参考网格，合并温度、降水、风、湿度和天气码等逐日数据，按月日汇总 1991–2020 年同期样本。Assets\History 提供武汉参考网格的历史、补充字段和天气码众数，以及北京、上海参考网格的同期资料。其他地区使用网络资料。常年同期值只用于参照或日历估计。
+  https://climate.copernicus.eu/climate-reanalysis
+  https://www.ecmwf.int/en/forecasts/dataset/ecmwf-reanalysis-v5
+
+• Air quality data by CAMS ENSEMBLE / Copernicus Atmosphere Monitoring Service and Open-Meteo. Contains modified Copernicus Atmosphere Monitoring Service information (2026). US AQI 是美国空气质量指数，按服务返回值展示。分项浓度与区域图均为模型资料。单点数据与区域网格分开查询，不以一个点填满地图。
+  https://open-meteo.com/en/docs/air-quality-api
+  https://atmosphere.copernicus.eu/
+  Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains.
+
+二　地理资料
+
+• © OpenStreetMap contributors / © OpenStreetMap 贡献者。武汉范围的水系、道路等派生几何及区县界资料按 Open Database License 1.0 (ODbL) 提供。保留机器可读的派生数据库，随包可取得 Assets\Atlas\wuhan-osm.json 及 Assets\Places 中的边界文件。修改包括裁切、简化与几何编码。相关数据仅用于地图和地点功能。区县资料细节见 Places-Data.txt。
+  https://www.openstreetmap.org/copyright
+  https://opendatacommons.org/licenses/odbl/1-0/
+
+• Made with Natural Earth. 公共领域的海岸线、湖泊、河流、道路、边界、居民点等经抽取和空间索引，形成 Assets\Atlas\atlas.ne、towns.json 和 world.json。其比例尺和几何精度仅适于示意，不能用作道路导航或界线认定。
+  https://www.naturalearthdata.com/
+  https://www.naturalearthdata.com/about/terms-of-use/
+  https://www.naturalearthdata.com/downloads/10m-physical-vectors/
+  https://www.naturalearthdata.com/downloads/10m-cultural-vectors/
+
+三　雷达与短临资料
+
+• Weather data by RainViewer. 仅在本地非商业使用公开雷达接口与覆盖掩膜。按观测时间显示既有图块，图像在本地进行地理配准和裁切。雷达图块不随应用分发。遵守服务限制，无覆盖时不生成回波。
+  https://www.rainviewer.com/
+  https://www.rainviewer.com/api/weather-maps-api.html
+  https://www.rainviewer.com/api/transition-faq.html
+
+• MET Norway / Norwegian Meteorological Institute. Nowcast 2.0 提供服务范围内所选位置的短临降水率，按返回的时间序列作图。仅在资料连续时接续历史回波，并区分观测时段与选点预报。CC BY 4.0。
+  https://api.met.no/weatherapi/nowcast/2.0/documentation
+  https://api.met.no/doc/TermsOfService
+  https://creativecommons.org/licenses/by/4.0/
+
+四　预警、热带气旋与闪电
+
+• © 香港特别行政区政府、香港天文台，资料经 DATA.GOV.HK 提供。资料及副本的相关知识产权属于香港特别行政区政府及有关机构。仅选取警告摘要中的有效记录，保留发布者、地点和时刻。请以原公告为准。
+  https://data.gov.hk/sc-data/dataset/hk-hko-rss-weather-warning-summary
+  https://data.gov.hk/en/terms-and-conditions
+  https://www.hko.gov.hk/
+
+• NOAA / National Weather Service (NWS). 美国预警按点查询，在应用中显示原机构名、原文摘要及时间，完整公告和有效性以发布机构为准。
+  https://www.weather.gov/documentation/services-web-api
+  https://www.weather.gov/alerts
+  https://www.weather.gov/disclaimer
+
+• Global Disaster Awareness and Coordination System, GDACS. © European Union, 2026. 经 GDACS 公共服务取得事件坐标和轨迹，选取、简化并在本地重绘。Assets\Atlas\storm-history.json 包含 MURASU-26、ARNAB-26、POLO-26 三场已结束事件，用于在线请求失败时的明确标注的历史回看。历史路径不代表当前活动。数据和服务按来源条款使用。
+  https://www.gdacs.org/
+  https://www.gdacs.org/About/termofuse.aspx
+  https://www.gdacs.org/documents/2025/GDACS_Terms_of_use_Mar_25.pdf
+  https://creativecommons.org/licenses/by/4.0/
+
+• Finnish Meteorological Institute (FMI). 欧洲北部部分地区的闪电探测，WFS 请求按区域和 UTC 时间窗截取，按坐标和秒合并重复记录。原始时间来自 FMI。CC BY 4.0。
+  https://en.ilmatieteenlaitos.fi/open-data
+  https://en.ilmatieteenlaitos.fi/open-data-licence
+  https://creativecommons.org/licenses/by/4.0/
+
+五　应用与界面
+
+Oblivious 的交互设计参考 MSN 天气。图表、控件、地图和菜单在 Windows 上使用 WinUI 3、Fluent 资源、Win2D 与 Composition 本地实现。MSN 页面、截图和脚本未嵌入程序。供个人核对的参考图另存于本地验收材料，权利归原权利人所有。运行时与其他软件组件的声明见本目录其他文件。

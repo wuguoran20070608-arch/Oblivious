@@ -18,6 +18,14 @@ internal readonly record struct Stage(float W,float H,float FootX,float FootY,fl
 {
     public static Stage Layout(float w,float h,SceneWeather s,float clearWidth=0,float headerHeight=0)
     {
+        if(s.Landscape is {} area)
+        {
+            var view=ArtFrame.Fit(w,h,area);
+            var (x,y,size)=area.Plan is {} plan ? view.Stand(plan,w,h,clearWidth,headerHeight) : (w*.55f,h*.91f,0f);
+            var sun=SunLight.For(s);
+            return new Stage(w,h,x,y,size,0,0,0,0,view.Y(area.Horizon>0?area.Horizon:.72f),
+                view.X(.54f+.32f*sun.Side),view.Y(.35f-.27f*sun.Elevation));
+        }
         float ground=h*.922f;
         float compact=Math.Clamp((866-w)/375,0,1);
         compact=compact*compact*(3-2*compact);
@@ -25,7 +33,9 @@ internal readonly record struct Stage(float W,float H,float FootX,float FootY,fl
         // Always reserve room for a raised umbrella, even during a weather transition.
         height=Min(height,Max(36,(ground-headerHeight-7)*.787f));
         if(clearWidth>0)height=Min(height,Max(50,(w-clearWidth-24)*.91f));
-        float anchor=Max(w*(.585f+.153f*compact),clearWidth+height*.374f+9);
+        // Leave the right third to the local landmark, including when a narrow window crops it.
+        float anchor=Max(w*(s.Landscape==null ? .585f+.153f*compact : .566f+.060f*compact),
+            clearWidth+height*.374f+9);
         anchor=Min(anchor,w-.622f*height-5);
         float bankWidth=Max(w*.895f,anchor/.68f);
         float bankHeight=Math.Clamp(bankWidth/3,h*.415f,h*.61f);
@@ -33,6 +43,7 @@ internal readonly record struct Stage(float W,float H,float FootX,float FootY,fl
         float sw=Max(w,3*h),sh=sw/3;
         float shoreY=s.Key switch { "storm"=>.696f, "night"=>.684f, "cloudnight"=>.704f, "cloud"=>.69f,
             "dusk"=>.634f,"fog"=>.66f,"snow"=>.66f, _=>.666f };
+        if (s.Landscape is { Horizon: >0 } scene) shoreY=scene.Horizon;
         float sunY=s.Key switch { "night"=>.376f,"cloudnight"=>.308f,"dusk"=>.503f,"storm"=>.37f,_=>.39f };
         float sunX=s.Key switch { "night"=>.707f,"cloudnight"=>.68f,"dusk"=>.711f,"storm"=>.737f,_=>.63f };
         return new Stage(w,h,anchor,ground,height,bankWidth,bankHeight,
@@ -57,6 +68,7 @@ internal sealed partial class LandscapePainter
     private CanvasStrokeStyle round=null!;
     private int tint;
     private float ambience;
+    internal bool HasVisibleTraveler { get; private set; }
 
     public void Attach(CanvasDevice value)
     {
@@ -78,29 +90,31 @@ internal sealed partial class LandscapePainter
         CanvasBitmap? green=null,CanvasBitmap? white=null,float clearWidth=0,float headerHeight=0)
     {
         d=ds; world=ds.Transform;
+#if VERIFY
+        DrawnStars=WaterMarks=Outside=People=0;
+        if(PixelAudit.Enabled){footMarks.Clear();particleMarks.Clear();}
+#endif
         w=width;h=height;
         sky=input; clothes=outfit; field=wind;
         t=(float)wind.Time;
-        light=mode==MotionQuality.Light;
+        light=mode==MotionQuality.Light || input.Illumination==LightQuality.Economy;
         still=mode==MotionQuality.Still;
         side=wind.Side*wind.Gust(.22f);
         depth=wind.Depth*wind.Gust(.18f);
         force=wind.Power*wind.Gust();
         protectedWidth=clearWidth;toolsHeight=headerHeight;
         SwitchPass(input);
+        HasVisibleTraveler=person && stage.PersonHeight>0;
         bool fading=mix is {InFlight:true} && green!=null && white!=null;
         if(fading)
         {
             // The same weights drive all atmospheric effects; one traveler is composited between passes.
-            float sum=0,r=0,g=0,b=0;
             for(int i=0;i<mix!.Count;i++)
             {
                 float weight=mix.Weight(i);
                 if(weight<.0001f)continue;
                 var incoming=mix.At(i);
                 SwitchPass(incoming);
-                float k=weight*ambience;
-                sum+=k;r+=k*(tint>>16);g+=k*((tint>>8)&255);b+=k*(tint&255);
                 using(var layer=d.CreateLayer(weight))
                 {
                     SkyPass();WaterPass();WildlifePass();Precipitation(false);
@@ -118,10 +132,8 @@ internal sealed partial class LandscapePainter
                 SwitchPass(mix.At(i));
                 using(var layer=d.CreateLayer(mix.Weight(i)))Plants(false);
             }
-            SwitchPass(input);
-            if(sum>.00001f)tint=(Byte(r/sum)<<16)+(Byte(g/sum)<<8)+Byte(b/sum);
-            ambience=sum;
-            if(person)Traveler();
+            if(person)TravelerDuringBlend(mix,input);
+            else ResetPose();
             for(int i=0;i<mix.Count;i++)
             {
                 if(mix.Weight(i)<.0001f)continue;
@@ -134,7 +146,8 @@ internal sealed partial class LandscapePainter
             SkyPass();WaterPass();WildlifePass();Precipitation(false);
             Bank(bank,map);
             Plants(false);
-            if(person)Traveler();
+            if(HasVisibleTraveler)DrawTraveler();
+            else ResetPose();
             Plants(true);Precipitation(true);
         }
         d.Transform=world;
@@ -144,6 +157,8 @@ internal sealed partial class LandscapePainter
     private void SwitchPass(SceneWeather scene)
     {
         sky=scene;
+        view=ArtFrame.Fit(w,h,sky.Landscape);
+        sun=SunLight.For(scene);
         stage=Stage.Layout(w,h,sky,protectedWidth,toolsHeight);
         (tint,ambience)=sky.Night ? (0x102445,.46f) : sky.Key switch
         {
@@ -160,6 +175,7 @@ internal sealed partial class LandscapePainter
 
     private void Bank(CanvasBitmap land,ColorMatrixEffect color,float opacity=1)
     {
+        if (sky.Landscape!=null) return;
         int key=sky.Night ? 1:sky.Key switch { "storm"=>2,"rain"=>3,"overcast"=>4,"fog"=>5,
             "dusk"=>6,"snow"=>7,_=>sky.Temperature<9?8:0 };
         if(tone!=(sky.Snow,key))

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; media-src 'self' file:; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>人物落脚 · Oblivious 3.2</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="overview.css">
+</head>
+<body class="book">
+<header class="mast">
+ <img src="logo.png" alt="" width="32" height="32">
+ <div class="identity">Oblivious <span>3.2</span></div>
+ <span class="subtitle">人物落脚</span><div class="push"></div>
+ <a href="overview.html" class="read">批次对照</a>
+ <a href="index.html">逐幅验收 →</a>
+</header>
+<main class="paper">
+ <header class="intro">
+  <p class="series">旅行者　/　站位复核</p>
+  <h1>112 幅人物落脚近景</h1>
+  <p>从实机截图中截取近景，依次比较收起、展开和窄窗。点画面看完整横幅，点「检查鞋底」核对落脚轮廓，点「站位轨迹」检查沿途地面。</p>
+ </header>
+ <div class="strip footOptions">
+  <h2 id="result" aria-live="polite"></h2><div class="push"></div>
+  <label>城市 <select id="city" aria-label="城市"></select></label>
+  <label>天气 <select id="weather" aria-label="天气"></select></label>
+  <label>范围 <select id="subject" aria-label="复核范围"><option value="all">全部站位</option><option value="rail">栏杆或围护</option><option value="water">有水域</option><option value="edge">距底边小于 5 DIP</option><option value="short">人物不足 45 DIP</option></select></label>
+  <label>排序 <select id="order" aria-label="排序"><option value="base">按批次</option><option value="low">脚底靠下优先</option><option value="small">小人像优先</option></select></label>
+ </div>
+ <p class="lede">下方标出原横幅中人物的高度和脚底到底边的距离，单位为逻辑像素（DIP）。筛选条件在任一布局满足时即收录。</p>
+ <div id="footList"></div>
+ <footer><a href="#result">返回筛选</a><a href="index.html">返回完整验收页 →</a></footer>
+</main>
+<script src="data.js"></script>
+<script src="contacts.js"></script>
+</body>
+</html>

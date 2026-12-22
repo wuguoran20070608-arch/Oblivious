@@ -71,6 +71,7 @@ internal sealed partial class LandscapePainter
     }
     partial void SkyPass()
     {
+        if(sky.Landscape!=null) { RegisteredSky(); return; }
         float travel=(float)field.Drift, forward=(float)field.Near;
         float x=stage.LightX,y=stage.LightY;
         float cloudDensity=sky.Key switch {
@@ -131,12 +132,15 @@ internal sealed partial class LandscapePainter
 
     partial void WaterPass()
     {
-        float y0=stage.Horizon,dy=h-y0;
+        if(sky.Landscape!=null){ RegisteredWater();return; }
+        bool paved=false;
+        if (paved && !sky.Rain) return;
+        float y0=paved?h*.78f:stage.Horizon,dy=h-y0;
         if(dy<=1) return;
         int reflected=sky.Key switch {"dusk"=>0xFFDD75,"night" or "cloudnight"=>0xCADFFF,"storm"=>0xCAB4F5,
             "day" or "cloud"=>0xFCFFE0,_=>0xCAE3ED};
         float dx=(float)field.Drift,dyWind=(float)field.Near;
-        int count=light?86:238;
+        int count=paved?0:light?86:238;
         for(int i=0;i<count;i++)
         {
             float z=Frac(Random1(i+903)+dyWind*.066f+t*.014f);
@@ -155,7 +159,7 @@ internal sealed partial class LandscapePainter
         float center=stage.LightX;
         float reflection=sky.Key switch {
             "night"=>.98f,"day"=>.84f,"dusk"=>1f,"cloudnight"=>.74f,"cloud"=>.7f,"storm"=>.27f+Flash*.48f,_=>.48f};
-        for(int i=0;i<(light?42:113);i++)
+        for(int i=0;i<(paved?0:light?42:113);i++)
         {
             float z=Random1(2200+i);
             float v=Frac(Random1(i+166)+(float)field.Drift*.029f+t*.021f);

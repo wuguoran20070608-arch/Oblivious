@@ -8,5 +8,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../src/Core/*.cs" />
+    <Content Include="../src/Assets/Atlas/*.json;../src/Assets/Atlas/*.ne" Link="Assets/Atlas/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../src/Assets/History/*.gz" Link="Assets/History/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../src/Assets/Places/*.tsv;../src/Assets/Places/*.json;../src/Assets/Places/*.jpg"
+             Link="Assets/Places/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

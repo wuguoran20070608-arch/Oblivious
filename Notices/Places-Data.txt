@@ -1,0 +1,27 @@
+Oblivious 3.1  ·  区县数据说明
+© OpenStreetMap contributors
+https://www.openstreetmap.org/copyright
+
+Assets/Places/districts.json 是基于 OpenStreetMap 的衍生数据库。该文件与
+Assets/Places/places.tsv 按 Open Database License 1.0 (ODbL) 提供。
+https://opendatacommons.org/licenses/odbl/1-0/
+
+OpenStreetMap data © OpenStreetMap contributors.
+The adapted database is distributed under the Open Database License 1.0.
+The complete machine-readable files are included in this package. The license
+for the data does not cover the application or its landscape illustrations.
+
+数据源为 Geofabrik 各省级 OSM 摘录，文件头标记的快照时间为
+2026-12-19T21:20:56Z。省级文件名称及校验值见源码 Tools/Places。
+https://download.geofabrik.de/asia/china.html
+
+从行政关系提取区县多边形，补齐跨省片段，修正部分历史区划代码，
+简化边界并保留岛屿、飞地及内部孔洞。每行保留 OSM 关系编号 relation。
+坐标按 WGS 84 经度、纬度排列。lon、lat 是预报使用的地区代表点，单位为度。
+role 为 admin_centre、label 或 interior，依次对应行政中心、标注点或区内点。
+rings 各环按 [经度×100000, 纬度×100000, …] 保存整数，末点连回首点。
+应用通过各环的奇偶性判断归属。places.tsv 包含城市、名称、拼音、别名和地标。
+
+区界只用于本机天气地点匹配，可能有遗漏、延迟或简化误差。行政归属以
+当地政府发布的资料为准。地标为艺术插画，预报网格与画面中的建筑位置
+可能不同。软件不会把区界画成正式地图，也不用于测绘、导航或权属判定。

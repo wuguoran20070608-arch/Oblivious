@@ -19,6 +19,11 @@ internal sealed partial class LandscapePainter
 
     partial void Plants(bool near)
     {
+        if (sky.Landscape != null)
+        {
+            if (near && sky.Flora && !light && sky.Landscape.Plan?.Setting is "forest" or "lake") Pollen();
+            return;
+        }
         float ax=stage.FootX;
         if (!near)
         {

@@ -14,21 +14,32 @@ internal static class Probe
 {
     public static string Dir => Environment.GetEnvironmentVariable("QING_TEST")!;
     public static bool DisableAnimation {get;set;}
+    internal static float? RasterScale {get;set;}
     public static string Log => Path.Combine(Dir,"check.log");
     public static void Write(string s)=>File.AppendAllText(Log,s+"\n");
+    private static readonly bool TraceStartup = Environment.GetEnvironmentVariable("OB_SUITES") == "lifecycle";
+    public static void Mark(string name)
+    {
+        if (TraceStartup) File.AppendAllText(Path.Combine(Dir, "lifecycle.csv"),
+            FormattableString.Invariant($"{name},{MainWindow.StartClock.Elapsed.TotalMilliseconds:F2}\n"));
+    }
 }
 public sealed partial class MainWindow
 {
+    private int _searchOpenEvents;
+    private Func<string,CancellationToken,Task<City[]>>? _testLookup;
     internal async void VerifyAsync()
     {
         try
         {
             Probe.Write("starting");
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="lifecycle"){await AuditLifecycle();return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="launch"){await AuditLaunch();return;}
             if(Environment.GetEnvironmentVariable("OB_PORTRAIT")=="1"){await PortraitCheck.Run();return;}
             await Task.Delay(1100);
             for(int k=0;k<180&&(Root.ActualWidth<=0||_loading);k++) await Task.Delay(125);
             Probe.Write($"loaded {Root.ActualWidth} {Root.ActualHeight} data {_vm.Report?.City.Label} {Message.Text} {Notice.Title} {_vm.Report?.Time} {_vm.Report?.Code} motion={Motion}");
-            if (_vm.Report==null) throw new Exception("No data");
+            if (_vm.Report==null && Environment.GetEnvironmentVariable("OB_SUITES")!="empty") throw new Exception("No data");
             var scale=Root.XamlRoot.RasterizationScale;
             void Resize(int width,int height) => AppWindow.ResizeClient(new Windows.Graphics.SizeInt32((int)(width*scale),(int)(height*scale)));
             async Task Shot(string name,FrameworkElement? element=null)
@@ -36,16 +47,59 @@ public sealed partial class MainWindow
                 await Task.Delay(560);
                 var shot = new RenderTargetBitmap();
                 var target = element??Root;
-                await shot.RenderAsync(target, (int)(target.ActualWidth/scale),(int)(target.ActualHeight/scale));
+                TraceSurface(name, target);
+                if (!target.IsLoaded || target.XamlRoot == null || target.ActualWidth < scale || target.ActualHeight < scale ||
+                    target.Visibility != Visibility.Visible || target == NavSurface && !_navOpen)
+                    throw new InvalidOperationException($"Capture target unavailable: {name}");
+                try { await shot.RenderAsync(target, (int)(target.ActualWidth/scale),(int)(target.ActualHeight/scale)); }
+                catch { TraceSurface(name + "-failed", target); throw; }
                 byte[] pixels=(await shot.GetPixelsAsync()).ToArray();
+                if (pixels.Length == 0 || !pixels.AsSpan().ContainsAnyExcept((byte)0))
+                    throw new InvalidOperationException($"Empty capture: {name}");
                 using var fs=File.Create(Path.Combine(Probe.Dir,name+".png"));
                 using var stream=fs.AsRandomAccessStream();
                 var writer = await BitmapEncoder.CreateAsync(BitmapEncoder.PngEncoderId,stream);
                 writer.SetPixelData(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Premultiplied,
                     (uint)shot.PixelWidth,(uint)shot.PixelHeight,96,96,pixels);
                 await writer.FlushAsync();
-                Probe.Write($"shot {name} {shot.PixelWidth}x{shot.PixelHeight}, {Week.Children.Count} days, {TimeCells.Children.Count} hours, chart {HourPlot.ActualWidth}×{HourPlot.ActualHeight}, slots {Slots}, scroll {Scroller.ScrollableHeight}, theme {Root.ActualTheme}, scene {_scene}");
+                Probe.Write($"shot {name} {shot.PixelWidth}x{shot.PixelHeight}, {Week.Children.Count} days, {TimeCells.Children.Count} hours, chart {HourPlot.ActualWidth}×{HourPlot.ActualHeight}, slots {(_timeline==null?0:Slots)}, scroll {Scroller.ScrollableHeight}, theme {Root.ActualTheme}, scene {_scene}");
             }
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="input-review"){await ReviewInputSession();return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="locate-layout"){await AuditLocationLayout(Shot,Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="locate-speed"){await MeasureLocationPanel();return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="panels"){await AuditPanelCycle(Shot,Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="locate-close"){await AuditPendingClose();return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="graphics"){await AuditGraphics(Shot,Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="display"){await AuditDisplay(Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="area"){await AuditArea(Shot,Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="place-list"){await AuditPlaceList(Shot,Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="responsive-focus"){await AuditResponsiveFocus(Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="meters"){await AuditMeters(Shot,Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="empty"){await AuditEmpty(Shot,Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="audit-text"){await AuditText(Shot,Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="recovery"){await AuditRecovery(Shot,Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="audit"){await AuditAsync(Shot,Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="integrated"){await Integrated34(Shot,Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="special"){await CheckExtra34(Shot,Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES") is "maps" or "mapstress"){await CheckMap34(Shot,Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="trends"){await CheckTrends34(Shot,Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="history"){await CheckHistory34(Shot,Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="extras"){await CheckDetails34(Shot,Resize);return;}
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="focus-path") {
+                Probe.Write($"startup open events = {_searchOpenEvents}");
+                Search.Focus(FocusState.Programmatic);
+                await Task.Delay(200);
+                Probe.Write($"implicit focus opens = {_searchOpenEvents}");
+                for(int j=0;j<3;j++) {
+                    OpenWeatherNav(true,true); await Task.Delay(200);
+                    SelectNavSection(j); await Task.Delay(500);
+                    Probe.Write($"jump {j}: open events = {_searchOpenEvents}");
+                }
+                if (_searchOpenEvents!=0)throw new InvalidOperationException("unintended suggestions");
+                Probe.Write("PASS no search opened");
+                return;
+            }
+            if(Environment.GetEnvironmentVariable("OB_SUITES")=="sidebar") { await TestWeatherNav(Shot,Resize); return; }
             Resize(1180,758);
             Root.RequestedTheme=ElementTheme.Light;
             Root.Background=Ink(0xEDF2F8);
@@ -57,7 +111,12 @@ public sealed partial class MainWindow
             Probe.Write($"surface ready {_atmosphere.Ready} {_atmosphere.Error} frames {_atmosphere.Frames}");
             if(Environment.GetEnvironmentVariable("OB_SUITES") is {Length:>0} suite)
             {
-                if(suite=="type")await ExerciseType(Shot,Resize);
+                if (suite is "hourly" or "size33" or "edge33") { await ExerciseHourly(suite,Shot,Resize); return; }
+                if(suite is "bench32" or "stress32"){await Bench32(suite=="stress32",Resize);return;}
+                if(suite=="faults32"){await Faults32(Shot);return;}
+                if(suite is "proof" or "camera32" or "motion32" or "quality32" or "reel32" or "switch32" or "lights32" or "dawn32")await Proof32(suite,Resize);
+                else if(suite is "places" or "gallery" or "pilot" or "locate" or "matrix" or "lighting" or "names" or "cities")await ExercisePlaces(suite,Shot,Resize);
+                else if(suite=="type")await ExerciseType(Shot,Resize);
                 else await AcceptV3(suite,Shot,Resize);
                 return;
             }
@@ -140,15 +199,15 @@ public sealed partial class MainWindow
             await Task.Delay(750);
             Root.RequestedTheme=ElementTheme.Dark;
             Root.Background=Ink(0x19222B);
-            _mode=1; ChangePeriod(1);
+            _metric=ForecastMetric.Precipitation; ChangePeriod(1);
             await Shot("dark");
             _vm.Prefs.Fahrenheit=true;
-            _mode=2;
+            _metric=ForecastMetric.Wind;
             Repaint();
             WeatherText();
             Resize(500,824);
             await Shot("slim");
-            if(Search.ActualWidth<140 || Grid.GetRow(WeekCard)!=2)
+            if(Search.ActualWidth<140 || Grid.GetRow(WeekCard)!=1)
                 throw new InvalidOperationException("Compact layout");
             Scroller.ChangeView(null,Scroller.ScrollableHeight,null,true);
             await Shot("below");
@@ -157,6 +216,7 @@ public sealed partial class MainWindow
             await Shot("threshold");
             _vm.ToggleStar();DrawStar();
             _vm.ToggleStar();DrawStar();
+            Search.Focus(FocusState.Keyboard);
             Search.Text="上海";
             await SearchAsync("上海",true);
             for (int j=0; j<140 && _loading; j++) await Task.Delay(110);
@@ -165,7 +225,7 @@ public sealed partial class MainWindow
             await LoadCityAsync(Wuhan);
             Probe.Write("PASS");
         }
-        catch(Exception ex){Probe.Write(ex.ToString());}
+        catch(Exception ex){Environment.ExitCode=1;Probe.Write(ex.ToString());}
         finally {Close();}
     }
 

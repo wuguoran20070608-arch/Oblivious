@@ -34,11 +34,13 @@ internal sealed partial class LandscapePainter
                         +4*Sin(1.64f*t+.4f*i);
                     float scale=Clamp(h/300,.76f,1.6f)*(.78f+.56f*Random1(seed+169));
                     vp*=VisibilityAt(x,y);
+                    if(sky.Landscape!=null && (sky.Surface==null || !sky.Surface.Footprint(view.U(x),view.V(y),
+                        9*scale/view.Width,6*scale/view.Height,Oblivious.Core.RegionKind.Sky)))continue;
                     if(vp>.01f)Bird(x,y,towardsRight,scale,seed,vp);
                 }
             }
         }
-        if(sky.Butterflies && !still)
+        if(sky.Butterflies && !still && (sky.Landscape==null || sky.Landscape.Plan?.Setting is "lake" or "forest"))
         {
             for(int i=0;i<(light?1:2);i++)
             {
@@ -136,6 +138,8 @@ internal sealed partial class LandscapePainter
                 if(v>.5f) continue;
                 float x=w*(.18f+.47f*Random1((int)cycle*1747+k*41));
                 float y=h*(.948f+.059f*Random1((int)cycle+k*211));
+                if(sky.Landscape!=null && !(sky.Surface?.Footprint(view.U(x),view.V(y),.004f,.01f,
+                        Oblivious.Core.RegionKind.Ground|Oblivious.Core.RegionKind.Water)??false))continue;
                 float a=1-2*v;
                 for(int j=-1;j<=1;j+=2)
                     Dot(x+(j*7+side*6)*v,y-32*v*(.5f-v),.8f,C(0xDBF4FF,.63f*a));

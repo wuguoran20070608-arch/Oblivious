@@ -8,9 +8,9 @@
     <Title>Oblivious</Title>
     <Description>Oblivious</Description>
     <Product>Oblivious</Product>
-    <FileVersion>3.0.0.0</FileVersion>
-    <AssemblyVersion>3.0.0.0</AssemblyVersion>
-    <Version>3.0.0</Version>
+    <FileVersion>3.4.0.0</FileVersion>
+    <AssemblyVersion>3.4.0.0</AssemblyVersion>
+    <Version>3.4.0</Version>
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -32,13 +32,16 @@
     <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.8249" PrivateAssets="all" />
+    <Content Include="Assets\Atlas\*.json;Assets\Atlas\*.ne" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\History\*.gz" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Places\*.jpg;Assets\Places\*.json;Assets\Places\*.tsv" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\Life\*.png;Assets\Scenes\*.png;Assets\Weather\*.png;Assets\Logo.png;Assets\App.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- Some dotnet publish configurations omit the compiled WinUI pages and the
        app resource index. Keep them beside the executable in every folder publish. -->
   <Target Name="PublishWinUIResources" AfterTargets="Publish">
     <ItemGroup>
-      <AppXaml Include="$(TargetDir)App.xbf;$(TargetDir)MainWindow.xbf;$(TargetDir)$(AssemblyName).pri" />
+      <AppXaml Include="$(TargetDir)App.xbf;$(TargetDir)MainWindow.xbf;$(TargetDir)MonthlyView.xbf;$(TargetDir)TrendView.xbf;$(TargetDir)AtlasView.xbf;$(TargetDir)$(AssemblyName).pri" />
     </ItemGroup>
     <Copy SourceFiles="@(AppXaml)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" />
   </Target>

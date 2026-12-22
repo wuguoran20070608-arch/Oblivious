@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; media-src 'self' file:; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>交付与验收 · Oblivious 3.2</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="overview.css">
+<link rel="stylesheet" href="report.css">
+</head>
+<body class="book report">
+<header class="mast">
+ <img src="logo.png" alt="" width="32" height="32">
+ <div class="identity">Oblivious <span>3.2</span></div>
+ <span class="subtitle">交付与验收</span><div class="push"></div>
+ <a href="contacts.html">人物落脚</a>
+ <a href="overview.html" class="read">批次对照</a>
+ <a href="index.html">逐幅验收 →</a>
+</header>
+<main class="paper">
+<header id="start" class="cover">
+ <div>
+  <p class="series">WINDOWS 11　/　3.2.0　/　本地交付</p>
+  <h1>从武汉开始验收</h1>
+  <p>用三幅画检查脚下的路、楼檐的灯和树冠上方的星空。点开画面，选择天气、窗口或光影档位。在「待修」里写下问题，最后点「导出」。</p>
+  <nav class="first" aria-label="开始验收">
+   <a href="index.html#420111">查看华科校门 →</a>
+   <a href="index.html#420111?mode=motion">看 12 秒实机短片</a>
+  </nav>
+ </div>
+ <figure><a href="index.html#420106?mode=light&amp;lightMode=circuit"><img src="frames/420106-night-full.jpg" alt="武汉武昌区黄鹤楼的晴夜，看建筑灯光开关" width="1132" height="480"></a><figcaption>武汉 · 武昌区　黄鹤楼　/　晴夜，展开</figcaption></figure>
+</header>
+<nav class="headings" aria-label="验收报告章节">
+ <a href="#wuhan">样板三区</a><a href="#person">脚底与护栏</a><a href="#night">光影细节</a><a href="#locations">定位与实况</a><a href="#tests">测试覆盖</a><a href="#performance">性能</a><a href="#limits">限制与回退</a>
+</nav>
+<section id="wuhan">
+ <h2>武汉三区的三组对照</h2>
+ <div class="triplet">
+  <article><a href="index.html#420111?mode=compare&amp;sky=overcast"><img src="frames/420111-overcast-full.jpg" width="1132" height="480" alt="华中科技大学阴天新旧对照"></a><h3>洪山 · 华中科技大学</h3>
+   <p>在晴天、阴天和雨天之间切换。看校门前的阴影、伞下的暗部和鞋底。人物随收展留在同侧铺地。</p>
+   <a href="index.html#420111?mode=compare&amp;sky=overcast">比较阴天树影</a></article>
+  <article><a href="index.html#420106?mode=light&amp;hour=18"><img src="frames/420106-dusk-full.jpg" width="1132" height="480" alt="黄鹤楼晚霞与日照时刻"></a><h3>武昌 · 黄鹤楼</h3>
+   <p>检查广场、题字、层叠的瓦檐和塔尖。楼前是石板路。按当地时刻看明暗变化，再检查晴夜亮灯。</p>
+   <a href="index.html#420106?mode=light&amp;hour=18">查看日照时刻</a></article>
+  <article><a href="index.html#420116?mode=layers&amp;layer=motion&amp;sky=night"><img src="frames/420116-night-full.jpg" width="1132" height="480" alt="木兰天池晴夜的星光与水纹"></a><h3>黄陂 · 木兰天池</h3>
+   <p>沿山脊和树冠找星点，沿近岸和题名石找水纹。把多云夜晚与晴夜叠加标记分别打开。</p>
+   <a href="index.html#420116?mode=layers&amp;layer=motion&amp;sky=night">核对星点和水纹</a></article>
+ </div>
+</section>
+<section id="person">
+ <h2>人物是否真正站在地面上</h2>
+ <p>112 幅画有可站地面，另 84 幅为高机位、水面或其他没有安全落脚处的画面。点「分区与像素 → 站位轨迹」可看两只鞋在不同窗口和文字占用下能走到的最远位置。</p>
+ <p><a href="contacts.html">放大 112 幅落脚近景</a>　<a href="contacts.html?subject=rail">先看栏杆和围护</a>　<a href="index.html#510108?mode=motion&amp;replay=in">看成都熊猫基地展开过程</a></p>
+ <div class="reports" id="cases">
+  <h3>深圳盐田 · 大梅沙</h3>
+  <p>栏杆在人物身后。中间稿的错误遮挡会裁掉躯干，修正后能看到整个人站在近侧平台。</p>
+  <div class="pair32">
+   <figure><a href="复测/pixelSZ-440308-day-full.jpg"><img loading="lazy" src="复测/pixelSZ-440308-day-full.jpg" width="1132" height="480" alt="错误的栏杆遮挡"></a><figcaption>中间稿　/　错误遮挡</figcaption></figure>
+   <figure><a href="index.html#440308?mode=layers&amp;layer=travel"><img loading="lazy" src="frames/440308-day-full.jpg" width="1132" height="480" alt="交付版近侧平台"></a><figcaption>交付版　/　点图查看落脚范围</figcaption></figure>
+  </div>
+  <h3>广州番禺 · 宝墨园</h3>
+  <p>原地面标注覆盖了荔枝树池。重新描出石边，把主站位左端从画宽 29% 移到 37%。</p>
+  <div class="pair32">
+   <figure><a href="复测/atlas-440113-day-banner.jpg"><img loading="lazy" src="复测/atlas-440113-day-banner.jpg" width="1132" height="235" alt="人物贴近树池边缘"></a><figcaption>中间稿　/　鞋底挨着树池石边</figcaption></figure>
+   <figure><a href="index.html#440113?mode=layers&amp;layer=travel"><img loading="lazy" src="frames/440113-day-banner.jpg" width="1132" height="235" alt="交付版人物完全位于铺地"></a><figcaption>交付版　/　鞋底移至完整铺地</figcaption></figure>
+  </div>
+ </div>
+ <p>北京密云古北水镇保留横向空间，向下移动站位，让鞋底离开临水石沿。成都双流黄龙溪重新调整了人物与廊柱的相对位置。</p>
+ <p><a href="index.html#110118?mode=layers&amp;layer=travel">古北水镇石沿</a>　<a href="index.html#510116?mode=layers&amp;layer=motion">黄龙溪鞋底</a>　<a href="异常复测.md">异常复测原文</a></p>
+</section>
+<section id="night">
+ <h2>每一处光从哪里来</h2>
+ <p>196 幅中有 126 幅标注建筑照明，逐条检查 2,137 条路径。另 70 幅保留自然暗部。判断灯芯是否贴合灯具时，可以把灯光设为「全关」「单条」和「全开」，再检查对应的水中倒影。</p>
+ <div class="triplet">
+  <article><a href="index.html#120106?mode=light&amp;lightMode=circuit&amp;circuit=single"><img src="frames/120106-night-full.jpg" width="1132" height="480" loading="lazy" alt="天津之眼单条点灯"></a>
+   <h3>天津 · 红桥区</h3><a href="index.html#120106?mode=light&amp;lightMode=circuit&amp;circuit=single">轮缘灯带与支架</a></article>
+  <article><a href="index.html#310115?mode=layers&amp;layer=light&amp;sky=night"><img src="frames/310115-night-full.jpg" width="1132" height="480" loading="lazy" alt="陆家嘴夜景灯芯与倒影"></a>
+   <h3>上海 · 浦东新区</h3><a href="index.html#310115?mode=layers&amp;layer=light&amp;sky=night">塔身、球体与反射</a></article>
+  <article><a href="index.html#500103?mode=test&amp;sky=night&amp;light=Detail"><img src="frames/500103-night-full.jpg" width="1132" height="480" loading="lazy" alt="洪崖洞精细光影"></a>
+   <h3>重庆 · 渝中区</h3><a href="index.html#500103?mode=test&amp;sky=night&amp;light=Detail">吊脚楼与江面光影</a></article>
+ </div>
+ <p>32 幅有估计朝向，结合代表点、当地时间与日期近似计算太阳方向。其余 164 幅减弱直射分量，省去不可靠的定向长影。每幅的参考页面、拍摄日期线索和未核实之处都放在「实景依据」。</p>
+</section>
+<section id="locations">
+ <h2>实况有没有切到正确的区</h2>
+ <p>12 城各取一区，用公开代表点联网获取天气。点小图可看应用的完整实况窗口。武汉另核对了<a href="实况/420106-live.png">武昌</a>、<a href="实况/420116-live.png">黄陂</a>和<a href="实况/choose-area.png">区县菜单</a>。这些截图只反映测试时刻。</p>
+ <div id="live"></div>
+ <p>定位权限拒绝、超时、边界和迟到的定位响应使用模拟输入，在真实界面中检查交互。<a href="实况/border-choices.png">查看区界候选</a>。没有读取设备的真实位置。区县使用代表点查询，邻区可能落入同一个预报网格。</p>
+</section>
+<section id="tests">
+ <h2>验收覆盖</h2><p class="notice">光影组合与过渡采用上轮完整数据。番禺和密云的这两组素材早于最后一次站位调整。最终落脚请查看天气预览、站位轨迹和实机短片。</p>
+ <p>196 个场景各复看一张日景和一张夜景，共 392 幅。其他组合由程序检查，异常帧另外放大复看。点击下方条目可查看对应明细。</p>
+ <dl class="scope">
+  <div><dt>区县与全市</dt><dd><a href="numbers/scenes.csv">184 个区县、12 幅全市图</a>。八批合计 196 幅，每幅有独立素材与分区。</dd></div>
+  <div><dt>基础合成</dt><dd><a href="numbers/atlas-frames.csv">5,880 组</a>。十种天气 × 收起、展开、窄窗。另存 <a href="numbers/baseline01-before.csv">3.1 的 1,368 张配对画面</a>。</dd></div>
+  <div><dt>光影、动效与时刻</dt><dd><a href="numbers/variants-quality.csv">17,640 组</a>动效与光影组合，<a href="numbers/finalSun-sun.csv">1,960 组</a>同日时刻，<a href="numbers/finalLights-lamp.csv">逐灯实测</a>。</dd></div>
+  <div><dt>收展和切换</dt><dd><a href="index.html#420111?mode=motion&amp;replay=out">1,960 张收展关键帧</a>，<a href="numbers/finalFades-transitions.csv">2,940 张过渡关键帧</a>，<a href="index.html#420111?mode=test&amp;series=window">3,724 张窗口和附加画面</a>。</dd></div>
+  <div><dt>连续回放</dt><dd><a href="numbers/films-films.csv">196 段 12 秒实机短片</a>，共 56,448 帧。每段取六个时刻复查解码，<a href="numbers/filmCheck.csv">共 1,176 处</a>。短片无声，按 24 fps 记录。</dd></div>
+  <div><dt>人物与地面</dt><dd><a href="numbers/sweep.csv">8,089,549 组可落脚输入</a>。另有 <a href="numbers/omissions.csv">8,163 组空间不足</a>，按设计隐藏人物。包含比正常窗口更窄的压力输入。</dd></div>
+  <div><dt>便携版</dt><dd>在新目录解压，检查压缩包全部 743 个文件。<a href="numbers/self-test-offline.json">离线 223 个视图</a>，<a href="numbers/self-test.json">联网 7 天、48 小时</a>。版本 3.2.0.0。</dd></div>
+ </dl>
+ <h3>边缘像素单独列出</h3>
+ <p><a href="edges.html">逐点放大对照合成图与检测层 →</a></p>
+ <p>足底、星光、水纹、灯芯和反射按覆盖值 24/255 起计。落在分区边缘的混合像素允许检查周围一格，随后按 1/16 DIP 网格记录离有效区域最近的距离。光晕只统计覆盖量。底图上的灯光在叠加人物和界面之前采样。</p>
+ <div id="edges" class="tablewrap"></div>
+ <p class="quiet">表内为检测通道的像素数，多个通道可能落在同一个坐标。依据标注检查通过仍需对照真实画面。脚踩树池的初稿就是复看原画时发现的。</p>
+</section>
+<section id="performance">
+ <h2>同机性能和稳定性</h2>
+ <p>3.1 和 3.2 使用相同测量代码。武汉三区各测晴天、雨天和晴夜，每组两轮，横幅 1132 × 235 DIP。标准动效，桌面缩放 200%，3.2 使用标准光影。</p>
+ <div id="perf" class="tablewrap"></div>
+ <p id="judgment"></p>
+ <p id="stability"></p>
+ <p class="quiet">Windows 11 x64（26300），AMD Ryzen AI Max+ 395、Radeon 8060S，32 个逻辑处理器。绘制耗时包括应用回调，帧间隔受系统调度影响。GPU 列取进程最忙的引擎实例。短片的 24 fps 是采样设置。</p>
+ <p><a href="numbers/bench31.csv">3.1 资源</a>　<a href="numbers/bench32.csv">3.2 资源</a>　<a href="numbers/timing31.csv">3.1 逐帧</a>　<a href="numbers/timing32.csv">3.2 逐帧</a></p>
+</section>
+<section id="limits">
+ <h2>保留的简化与回退方式</h2>
+ <p>地标是固定季节、固定视角的插画，星光、灯光和反射是模拟效果。参考档案有 698 条网页记录，对应 692 个不同网址。交付复核时复开 598 条，另 100 条标出访问受限。每幅至少有两个已复开的不同主机名，原站内容可能变化。</p>
+ <p>真实 GPS、其他机器、系统级多屏切换及所有物理缩放组合仍需现场验证。100%、125%、150%、200% 的离屏检查只覆盖渲染表面。离线首次启动可看演示，实况和搜索需要联网或已有缓存。</p>
+ <p>本次交付为未签名的本地便携版。2.0、3.0、3.1、3.2 共用本机偏好，建议先退出其他版本。需要回退时退出 3.2，直接打开保留的 3.1 文件夹里的 Oblivious.exe。回退程序不会恢复之前的设置快照。</p>
+ <p><a href="复测/offline.png">首次离线</a>　<a href="复测/cached.png">缓存天气</a>　<a href="复测/faults-420111.png">缺图回到全市</a>　<a href="复测/faults-510108.png">回到经典山湖</a>　<a href="验收说明.md">验收说明</a></p>
+</section>
+<footer><a href="#start">回到开头</a><a href="index.html">开始逐幅验收 →</a></footer>
+</main>
+<script src="data.js"></script>
+<script src="results.js"></script>
+<script src="report.js"></script>
+</body>
+</html>

@@ -39,6 +39,11 @@ public readonly record struct Outfit(Clothing Layer, bool HasUmbrella, bool Hood
 public readonly record struct SceneWeather(string Key, bool IsDay, double Temperature, double Feels,
     double Speed, int Direction, double VisibilityKm, double Uv, double Precipitation, bool Morning=false)
 {
+    internal PlaceEntry? Landscape { get; init; }
+    internal SurfaceData? Surface { get; init; }
+    internal DateTime WallTime { get; init; }
+    internal LightQuality Illumination { get; init; }
+    internal bool OpaqueCloud { get; init; }
     public static readonly (string Key,string Name)[] Menu =
     [
         ("day","晴天"),("cloud","多云"),("overcast","阴天"),("fog","雾天"),("rain","雨天"),
@@ -73,7 +78,7 @@ public readonly record struct SceneWeather(string Key, bool IsDay, double Temper
         };
         return new(key,w.IsDay,w.Temperature,w.FeelsLike,w.WindSpeed,w.WindDirection,
             double.IsFinite(w.VisibilityKm)?w.VisibilityKm:14, double.IsFinite(w.Uv)?w.Uv:0,
-            double.IsFinite(w.Precipitation)?w.Precipitation:0, dawn);
+            double.IsFinite(w.Precipitation)?w.Precipitation:0, dawn) { WallTime=w.Time, OpaqueCloud=w.Code==3 };
     }
 
     // For the explicit, local demo only. These readings never enter the forecast model or disk.
@@ -97,7 +102,7 @@ public readonly record struct SceneWeather(string Key, bool IsDay, double Temper
     }
 }
 
-/// <summary>North-facing camera. X is right, Y is towards the viewer. Input is the wind's source.</summary>
+/// <summary>Camera relative wind (north for the classic scene). X is right, Y is towards the viewer. Input is the wind's source.</summary>
 public sealed class WindField
 {
     public Vector2 Wind {get; private set;}
@@ -119,7 +124,10 @@ public sealed class WindField
 
     public void Update(SceneWeather conditions, bool snap=false)
     {
-        Target=Velocity(conditions.Speed,conditions.Direction);
+        int direction=conditions.Direction;
+        if(conditions.Landscape?.Plan is { Bearing: >=0 } plan && direction is >=0 and <=360)
+            direction=(direction-plan.Bearing+360)%360;
+        Target=Velocity(conditions.Speed,direction);
         if (!_initialized || snap) { Wind=Target; _initialized=true; }
         Advance(0);
     }

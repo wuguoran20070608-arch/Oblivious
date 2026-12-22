@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; media-src 'self' file:; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>批次对照 · Oblivious 3.2</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="overview.css">
+</head>
+<body class="book">
+<header class="mast">
+ <img src="logo.png" alt="" width="32" height="32">
+ <div class="identity">Oblivious <span>3.2</span></div>
+ <span class="subtitle">批次对照</span><div class="push"></div>
+ <a href="contacts.html">人物落脚</a>
+ <a href="report.html" class="read">验收报告</a>
+ <a href="index.html">逐幅验收 →</a>
+</header>
+<main class="paper">
+ <header class="intro">
+   <p class="series">城市风景　/　01 — 08</p>
+   <h1>八批风景的昼夜对照</h1>
+   <p>同一个地区、同一种天气，左边是 3.1，右边是 3.2。窄屏时从上到下排列。点画面可打开原图，点标题进入对应的验收页。</p>
+ </header>
+ <nav aria-label="风景批次" id="batchList"></nav>
+ <div class="strip">
+  <h2 id="batchTitle"></h2><div class="push"></div>
+  <label>天气 <select id="whichSky"><option value="day">晴天</option><option value="night">晴夜</option><option value="both">昼夜一起看</option></select></label>
+  <label>布局 <select id="whichSize"><option value="full">展开</option><option value="banner">收起</option><option value="slim">窄窗</option></select></label>
+  <label>内容 <select id="topic"><option value="all">全部</option><option value="people">人物落脚</option><option value="still">纯风景</option><option value="lamp">建筑照明</option><option value="water">水域</option><option value="edge">有边缘点</option></select></label>
+ </div>
+ <div class="lede" id="lead" aria-live="polite"></div>
+ <div id="gallery"></div>
+ <footer><a href="#batchList">返回批次选择</a><button id="following">下一批 →</button></footer>
+</main>
+<script src="data.js"></script>
+<script src="overview.js"></script>
+</body>
+</html>

@@ -21,6 +21,84 @@
                     <SolidColorBrush x:Key="ReadoutFill" Color="{ThemeResource SystemColorWindowColor}"/>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
+            <Style x:Key="ForecastArrow" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+                <Setter Property="Width" Value="26"/>
+                <Setter Property="Height" Value="40"/>
+                <Setter Property="CornerRadius" Value="6"/>
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+            </Style>
+            <Style x:Key="ForecastViewItem" TargetType="SelectorBarItem">
+                <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                <Setter Property="FocusVisualMargin" Value="-2"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="SelectorBarItem">
+                            <Grid x:Name="PART_ContainerRoot" CornerRadius="8" Background="{TemplateBinding Background}"
+                                  BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CombinedStates">
+                                        <VisualState x:Name="UnselectedNormal"/>
+                                        <VisualState x:Name="UnselectedPointerOver"><VisualState.Setters>
+                                            <Setter Target="Over.Opacity" Value="0.1"/>
+                                        </VisualState.Setters></VisualState>
+                                        <VisualState x:Name="UnselectedPressed"><VisualState.Setters>
+                                            <Setter Target="Over.Opacity" Value="0.19"/>
+                                        </VisualState.Setters></VisualState>
+                                        <VisualState x:Name="SelectedNormal"/>
+                                        <VisualState x:Name="SelectedPointerOver"><VisualState.Setters>
+                                            <Setter Target="Over.Opacity" Value="0.08"/>
+                                        </VisualState.Setters></VisualState>
+                                        <VisualState x:Name="SelectedPressed"><VisualState.Setters>
+                                            <Setter Target="Over.Opacity" Value="0.16"/>
+                                        </VisualState.Setters></VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border x:Name="Over" Background="{TemplateBinding Foreground}" Opacity="0" CornerRadius="7"/>
+                                <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <ContentPresenter x:Name="PART_IconVisual" Content="{TemplateBinding Icon}" Foreground="{TemplateBinding Foreground}"/>
+                                    <TextBlock x:Name="PART_TextVisual" Text="{TemplateBinding Text}" FontWeight="{TemplateBinding FontWeight}"
+                                        Foreground="{TemplateBinding Foreground}" FontSize="14" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="ForecastCell" TargetType="Button">
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                <Setter Property="VerticalAlignment" Value="Stretch"/>
+                <Setter Property="UseSystemFocusVisuals" Value="True"/>
+                <Setter Property="FocusVisualMargin" Value="-2"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid CornerRadius="{TemplateBinding CornerRadius}" Background="{TemplateBinding Background}">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal"/>
+                                        <VisualState x:Name="Disabled"><VisualState.Setters>
+                                            <Setter Target="CellContent.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}"/>
+                                            <Setter Target="CellContent.Opacity" Value="0.68"/>
+                                        </VisualState.Setters></VisualState>
+                                        <VisualState x:Name="PointerOver"><VisualState.Setters>
+                                            <Setter Target="Wash.Opacity" Value="0.065"/>
+                                        </VisualState.Setters></VisualState>
+                                        <VisualState x:Name="Pressed"><VisualState.Setters>
+                                            <Setter Target="Wash.Opacity" Value="0.14"/>
+                                        </VisualState.Setters></VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border x:Name="Wash" Background="{TemplateBinding Foreground}" CornerRadius="{TemplateBinding CornerRadius}" Opacity="0"/>
+                                <ContentPresenter x:Name="CellContent" Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}" Foreground="{TemplateBinding Foreground}"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
             <Style x:Key="PanelCard" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}"/>
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}"/>
@@ -34,10 +112,25 @@
                 <Setter Property="Padding" Value="0"/>
                 <Setter Property="CornerRadius" Value="6"/>
             </Style>
-            <Style x:Key="PanelTitle" TargetType="TextBlock">
-                <Setter Property="FontWeight" Value="SemiBold"/>
-                <Setter Property="FontSize" Value="16"/>
+            <!-- The menu content owns its single vertical viewport, including keyboard scrolling. -->
+            <Style x:Key="ScrollingMenuPresenter" TargetType="FlyoutPresenter" BasedOn="{StaticResource DefaultFlyoutPresenterStyle}">
+                <Setter Property="ScrollViewer.HorizontalScrollMode" Value="Disabled"/>
+                <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
+                <Setter Property="ScrollViewer.VerticalScrollMode" Value="Disabled"/>
+                <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+            </Style>
+            <Style x:Key="MenuCaption" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
+            </Style>
+            <Style x:Key="MenuDivider" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+                <Setter Property="Height" Value="1"/>
+                <Setter Property="Margin" Value="0,4"/>
+            </Style>
+            <Style x:Key="PanelTitle" TargetType="TextBlock" BasedOn="{StaticResource SubtitleTextBlockStyle}">
                 <Setter Property="VerticalAlignment" Value="Center"/>
+                <Setter Property="TextWrapping" Value="Wrap"/>
             </Style>
         </ResourceDictionary>
     </Application.Resources>

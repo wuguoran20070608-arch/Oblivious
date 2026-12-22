@@ -1,0 +1,25 @@
+.book.edge .paper{max-width:1420px;padding-top:24px}
+.book.edge h1{font-size:clamp(22px,2vw,32px)}
+#filter,#pager,.walk{display:flex;align-items:center;gap:7px 14px;margin:11px 0;flex-wrap:wrap}
+#filter label{color:var(--muted);display:flex;align-items:center;gap:6px;max-width:100%}
+#filter select{max-width:260px;color:var(--ink)}
+#count{color:var(--muted);font-variant-numeric:tabular-nums}
+#pager{flex-wrap:nowrap;gap:8px}
+#scene{flex:1;min-width:0;width:100%}
+#body{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,29%);gap:24px;align-items:start;margin-top:21px;border-bottom:1px solid var(--rule);padding-bottom:18px}
+#overview{min-width:0}#overview figcaption{font-size:14px;margin:10px 0}
+.edgeFrame{position:relative;isolation:isolate;overflow:hidden;background:var(--base);cursor:crosshair;border:0}
+#shot{display:block;width:100%;height:auto}
+#marks{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#micro{background:repeating-linear-gradient(135deg,var(--base) 0 4px,var(--rule) 4px 8px);isolation:isolate;position:relative;overflow:hidden;aspect-ratio:39/23;margin:9px 0}
+#micro img{position:absolute;max-width:none;max-height:none;display:block;image-rendering:pixelated}
+#micro i{position:absolute;left:calc(1900% / 39);top:calc(1100% / 23);width:calc(100% / 39);height:calc(100% / 23);outline:2px solid #ffc84c;box-shadow:0 0 0 3px #14202e}
+#buttons{display:flex;width:100%}#buttons button{flex:1}
+.walk{gap:6px;flex-wrap:nowrap}.walk button{min-height:30px;padding:3px 9px}
+.walk output{font-variant-numeric:tabular-nums;padding-left:4px}
+#point{padding:0;min-width:20px;flex:1;width:auto;accent-color:var(--brand);cursor:pointer}
+#numbers,#meaning{font-size:13px;line-height:1.7;font-variant-numeric:tabular-nums}
+#meaning,.edgeNote{color:var(--muted)}
+.edgeNote{max-width:70em;margin-top:10px}
+@media(max-width:930px){#body{grid-template-columns:1fr}#magnifier{max-width:435px;width:100%;margin:0 auto}#filter .push{display:none}.book.edge #hint{font-size:13px}}
+@media(max-width:620px){#filter label{font-size:12px}#filter select,#scene{font-size:12px;max-width:100%}#filter select{max-width:72vw;padding:4px}#filter .push{display:none}#filter{gap:6px 12px}.book.edge .paper{padding:16px 12px}#body{gap:12px}#filter #count{font-size:12px}#pager button{padding:4px 8px}#numbers{font-size:13px}}

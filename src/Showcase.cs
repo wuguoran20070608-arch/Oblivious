@@ -42,6 +42,7 @@ public sealed partial class MainWindow
         Activated += (_,e) =>
         {
             _hasFocus=e.WindowActivationState!=WindowActivationState.Deactivated;
+            SyncPrecipitationMotion();
             UpdateAudio();
         };
         Hero.SizeChanged += (_,_) => { ArrangeBackdrop(); UpdateProtection(); CheckViewport(); };
@@ -115,7 +116,7 @@ public sealed partial class MainWindow
     {
         if (_closed || !Hero.IsLoaded || !Scroller.IsLoaded || Hero.ActualHeight<1) return;
         double y=Hero.TransformToVisual(Scroller).TransformPoint(new Windows.Foundation.Point(0,0)).Y;
-        bool hidden=y+Hero.ActualHeight<=0 || y>=Scroller.ActualHeight;
+        bool hidden=_atlasFull || y+Hero.ActualHeight<=0 || y>=Scroller.ActualHeight;
         if (_outOfView==hidden) return;
         _outOfView=hidden;
         AnimateScene();
@@ -125,6 +126,9 @@ public sealed partial class MainWindow
     {
         bool demo=_preview!=null, live=_vm.Report!=null;
         Dashboard.Visibility=Show(demo || live);
+        // Move focus off the disappearing empty state before WinUI picks the first title-bar control.
+        if (live && !demo && OfflineDemo.FocusState!=FocusState.Unfocused)
+            Star.Focus(OfflineDemo.FocusState);
         Empty.Visibility=Show(!live && !demo);
         Forecast.Visibility=More.Visibility=Credits.Visibility=Show(live);
         Star.Visibility=Pin.Visibility=TimePill.Visibility=DemoStart.Visibility=ToolDivider.Visibility=Show(!demo);
@@ -139,12 +143,15 @@ public sealed partial class MainWindow
     {
         if (_closed) return;
         _wardrobe.Hide();
+        if(_atlasFull)ShowFullAtlas(false,false);
         bool entering=key!=null && _preview==null;
         if(entering && _returnToHour!=null)
         {
             _returnToHour=null;
             DrawHours();
         }
+        if (entering) CancelLocation();
+        if (key == null || entering) _samplePlace = null;
         _preview=key;
         if (key!=null)
         {
@@ -171,6 +178,7 @@ public sealed partial class MainWindow
     {
         var s=DemoWeather;
         Place.Text="场景演示";
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Place, Place.Text);
         ToolTipService.SetToolTip(Place,"模拟读数仅用于体验场景，不影响当地预报。");
         Updated.Text="";
         Temp.Text=_vm.Degree(s.Feels);
@@ -186,7 +194,6 @@ public sealed partial class MainWindow
             ConditionIcon.Source=Picture("Weather/"+image);
         Feels.Text="体感温度（"+_vm.Unit+"）";
         WindReading.Text=VisibleWind(s);
-        ToolTipService.SetToolTip(WindReading, WindDescription(s));
         DemoHeat.Text="体感温度    "+_vm.Degree(s.Feels)+_vm.Unit[^1];
         DemoSpeed.Text=$"风速    {s.Speed:0.#} km/h";
         DemoFrom.Text=$"风向    {Direction(s.Direction)}  {s.Direction}°";
@@ -219,22 +226,31 @@ public sealed partial class MainWindow
         string high=_vm.Degree(today.High),low=_vm.Degree(today.Low);
         return WrapTemperatures?$"{feel}\n↑{high}  ↓{low}":$"{feel}    ↑ {high}    ↓ {low}";
     }
-    private static string WindDescription(SceneWeather s) => s.Direction<0 || !double.IsFinite(s.Speed)
-        ? "暂无完整风向和风速数据" : $"风速 {s.Speed:0.#} km/h   ·   来向 {s.Direction}°\n镜头朝北，风从来向吹向对侧。";
+    private static string WindDescription(SceneWeather s)
+    {
+        if(s.Direction<0 || !double.IsFinite(s.Speed))return "暂无完整风向和风速数据";
+        var bearing=s.Landscape?.Plan?.Bearing;
+        string note=bearing is >=0 ? $"画面朝向约 {bearing}°，风随视角换算。" :
+            s.Landscape==null ? "镜头朝北，风从来向吹向对侧。" : "画面朝向未核实，风向按朝北视角演示。";
+        return $"风速 {s.Speed:0.#} km/h   ·   来向 {s.Direction}°\n"+note;
+    }
 
     private void AnimateScene()
     {
         if (_closed) return;
         if(!InteractiveMotion)FinishMicroMotion();
+        else SyncPrecipitationMotion();
         if(_zooming && (!Motion || !InteractiveMotion))SettleView(false);
         if (_preview==null && _vm.Report==null)
         {
+            _decode?.Cancel();
             ++_requestId;_scene=null;_isDecoding=false;
             PresentCurrent();
             return;
         }
         var s=_preview!=null?DemoWeather:SceneWeather.Live(_vm.Report!);
-        _conditions=s;
+        _conditions=s with { Landscape=PlaceIndex.For(SceneCity), Illumination=_vm.Prefs.Illumination };
+        ToolTipService.SetToolTip(WindReading,WindDescription(_conditions));
         _attire=Outfit.Choose(s,_preview==null?_lastLayer:null);
         RequestScene();
     }
@@ -243,8 +259,9 @@ public sealed partial class MainWindow
     {
         TravelerTarget.Visibility=Show(_vm.Prefs.ShowPerson && _atmosphere.Error==null);
         if (_conditions.Key==null || Hero.ActualWidth<1 || Hero.ActualHeight<1) return;
-        var stage=Stage.Layout((float)Hero.ActualWidth,(float)Hero.ActualHeight,_conditions,
+        var stage=Stage.Layout((float)Hero.ActualWidth,(float)Hero.ActualHeight,_committed.Key==null?_conditions:_committed,
             _atmosphere.ClearWidth,_atmosphere.HeaderHeight);
+        TravelerTarget.Visibility=Show(stage.PersonHeight>0 && _vm.Prefs.ShowPerson && _atmosphere.Error==null);
         TravelerTarget.Width=Math.Max(46,stage.PersonHeight*.46);
         TravelerTarget.Height=stage.PersonHeight*1.06;
         Canvas.SetLeft(TravelerTarget,stage.FootX-TravelerTarget.Width*.5);
@@ -280,6 +297,8 @@ public sealed partial class MainWindow
             w.Hours.Skip(1).Take(6).Any(h=>h.RainChance>=40)) Paragraph("未来 6 小时可能有降水，出门可带伞。",true);
         host.Children.Add(new Border {Height=1,Background=Divider});
         bool visible=_vm.Prefs.ShowPerson;
+        if(visible && _committed.Landscape!=null && TravelerTarget.Visibility!=Visibility.Visible)
+            Paragraph("此处没有合适的落脚点。切换到可站立的风景后，旅行者会再次出现。",true);
         string action=visible?"隐藏旅行者":"显示旅行者";
         var hide=ButtonFor(action,34);
         hide.Content=action;
@@ -296,13 +315,17 @@ public sealed partial class MainWindow
     }
     private void UpdateSummary()
     {
-        bool stack=Root.ActualWidth/TextScale<428;
+        double effective = Root.ActualWidth / TextScale;
+        bool caption = _preview != null || (_committed.Landscape != null && effective >= 395);
+        bool stack = effective < 428 || (caption && _preview == null && effective < 592);
         Today.Visibility=Show(!stack || _preview!=null);
         Separator.Visibility=Show(!stack);
         BottomLine.Orientation=stack ? Orientation.Vertical : Orientation.Horizontal;
         BottomLine.Spacing=stack?1:12;
         Summary.Visibility=Show(true);
-        double width=Math.Min(Root.ActualWidth,1472)-95;
+        PlaceCaption.Visibility = Show(caption);
+        Landmark.MaxWidth = Math.Max(52, Math.Min(252, Root.ActualWidth * .37 - 64));
+        double width=Math.Min(Root.ActualWidth,1472)-95-(PlaceCaption.Visibility==Visibility.Visible?PlaceCaption.ActualWidth+14:0);
         Summary.MaxWidth=Math.Max(150,width-(stack?0:159*TextScale));
         ToolTipService.SetToolTip(Summary,Summary.Text);
     }

@@ -23,17 +23,45 @@ public sealed partial class MainWindow
         return expanded ? Math.Max(normal+64,Math.Clamp(Math.Min(width*.42+52,height*.61),305,570)) : normal;
     }
 
-    // The source art is 3:1. A Canvas keeps the overscan outside the viewport until
-    // the final rounded clip. Scaling an already-cropped brush would leave side bands.
+    // Keep each source plate on its own camera when two different places overlap.
     private void ArrangeBackdrop()
     {
-        double w=Hero.ActualWidth,h=Hero.ActualHeight;
-        double span=Math.Max(w,h*3);
+        float w=(float)Hero.ActualWidth,h=(float)Hero.ActualHeight;
+        if(w<=0 || h<=0)return;
         BackdropClip.Rect=new Windows.Foundation.Rect(0,0,w,h);
-        Landscape.Width=span;
+        Landscape.Width=w;
         Landscape.Height=h;
-        Microsoft.UI.Xaml.Controls.Canvas.SetLeft(Landscape,(w-span)/2);
+        ApplyCamera(w,h,h);
     }
+
+    private void ApplyCamera(float width,float height,float full)
+    {
+        var mix=_atmosphere.Blend;
+        for(int i=0;i<_plates.Length;i++)
+        {
+            if(_photos[i]?.ImageSource==null)continue;
+            var view=ArtFrame.Fit(width,height,mix.At(i).Landscape);
+            var image=_art[i];
+            float pad=0;
+            if(_photos[i].ImageSource is Microsoft.UI.Xaml.Media.Imaging.BitmapSource {PixelWidth:>0} plate &&
+                mix.At(i).Surface?.Plan.NeedsTopMargin()==true)
+                pad=view.Height*(3f*plate.PixelHeight/plate.PixelWidth-1);
+            float sy=(view.Height+pad)/full;
+            image.Scale=new Vector3(view.Width/width,sy,1);
+            image.Translation=new Vector3(view.Left,view.Top-pad,0);
+            var edge=_extension[i];
+            if(view.Left>.01f)
+            {
+                edge.Visibility=Visibility.Visible;
+                ((Microsoft.UI.Xaml.Media.RectangleGeometry)edge.Clip).Rect=new Windows.Foundation.Rect(0,0,
+                    width*ArtFrame.Seam,full);
+                edge.Scale=new Vector3(view.Split/(width*ArtFrame.Seam),sy,1);
+                edge.Translation=new Vector3(0,view.Top-pad,0);
+            }
+            else edge.Visibility=Visibility.Collapsed;
+        }
+    }
+
     private void ResizeScene()
     {
         double width=Root.ActualWidth;
@@ -79,22 +107,21 @@ public sealed partial class MainWindow
         _exposed=float.Lerp(_fromHeight,_toHeight,phase);
         float delta=_exposed-full;
         _mask!.Size=new Vector2(width,_exposed);
-        // Match UniformToFill at each intermediate aspect ratio without distorting the artwork.
-        float span=Math.Max(width,full*3);
-        float factor=Math.Max(width,_exposed*3)/span;
-        Landscape.CenterPoint=new Vector3(span/2,full/2,0);
-        Landscape.Scale=new Vector3(factor,factor,1);
-        Landscape.Translation=Y(delta*.5f);
+        ApplyCamera(width,_exposed,full);
         BaseShade.Scale=new Vector3(1,_exposed/full,1);
         Readings.Translation=Y(delta*.5f);
-        BottomLine.Translation=Y(delta);
+        BottomLine.Translation=PlaceCaption.Translation=Y(delta);
         var move=Y(delta);
-        DemoCard.Translation=RealDataTitle.Translation=Forecast.Translation=More.Translation=Credits.Translation=move;
-        if(_conditions.Key!=null)
+        DemoCard.Translation=RealDataTitle.Translation=Forecast.Translation=Credits.Translation=move;
+        if(_committed.Key!=null)
         {
-            var actual=Stage.Layout(width,full,_conditions,_atmosphere.ClearWidth,_atmosphere.HeaderHeight);
-            var visible=Stage.Layout(width,_exposed,_conditions,_atmosphere.ClearWidth,_atmosphere.HeaderHeight);
-            TravelerTarget.Translation=Y(visible.FootY-actual.FootY-(visible.PersonHeight-actual.PersonHeight)*.55f);
+            var visible=Stage.Layout(width,_exposed,_committed,_atmosphere.ClearWidth,_atmosphere.HeaderHeight);
+            float tw=Math.Max(46,visible.PersonHeight*.46f), th=visible.PersonHeight*1.06f;
+            float sx=tw/(float)Math.Max(1,TravelerTarget.Width);
+            float sy=th/(float)Math.Max(1,TravelerTarget.Height);
+            TravelerTarget.Scale=new Vector3(sx,sy,1);
+            TravelerTarget.Translation=new Vector3(visible.FootX-tw*.5f-(float)Microsoft.UI.Xaml.Controls.Canvas.GetLeft(TravelerTarget),
+                visible.FootY-th+3-(float)Microsoft.UI.Xaml.Controls.Canvas.GetTop(TravelerTarget),0);
         }
         if(elapsed>=_duration&&!_settling)
         {
@@ -115,12 +142,13 @@ public sealed partial class MainWindow
             _zooming=false;
             _settling=false;
             ElementCompositionPreview.GetElementVisual(Hero).Clip=null;
-            Landscape.Scale=BaseShade.Scale=Vector3.One;
-            Landscape.Translation=BottomLine.Translation=Readings.Translation=TravelerTarget.Translation=Vector3.Zero;
-            DemoCard.Translation=RealDataTitle.Translation=Forecast.Translation=More.Translation=Credits.Translation=Vector3.Zero;
+            Landscape.Scale=TravelerTarget.Scale=BaseShade.Scale=Vector3.One;
+            Landscape.Translation=BottomLine.Translation=PlaceCaption.Translation=Readings.Translation=TravelerTarget.Translation=Vector3.Zero;
+            DemoCard.Translation=RealDataTitle.Translation=Forecast.Translation=Credits.Translation=Vector3.Zero;
         }
         _exposed=(float)DesiredHeight(Root.ActualWidth,_expanded);
         Hero.Height=_exposed;
+        ArrangeBackdrop();PlaceTraveler();
         if(restore)Scroller.ChangeView(null,Math.Clamp(_returnY,0,Scroller.ScrollableHeight),null,true);
     }
 }

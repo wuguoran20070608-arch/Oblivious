@@ -26,30 +26,21 @@ public sealed partial class MainWindow
 #endif
         Math.Clamp(_ui.TextScaleFactor,1,2.25);
     private bool InteractiveMotion=>Quality!=Core.MotionQuality.Still && !_minimized && !Contrast;
-    private Vector3KeyFrameAnimation? _tabSlide;
+    private ScalarKeyFrameAnimation? _forecastFade;
     private ScalarKeyFrameAnimation? _hourFade;
     private long _lastSelection;
-    private float _lineX=float.NaN;
-
-    private void ShowMetricLine(float target,bool animate)
+    private void ForecastFeedback()
     {
-        var destination=new Vector3(target,0,0);
-        if(!animate || !InteractiveMotion || float.IsNaN(_lineX))
-        {
-            if(_tabSlide!=null)TabUnderline.StopAnimation(_tabSlide);
-            TabUnderline.Translation=destination;
-        }
-        else if(Math.Abs(_lineX-target)>.1f)
-        {
-            // No explicit zero keyframe: interruption starts at the compositor's current value.
-            var move=Compositor.CreateVector3KeyFrameAnimation();
-            move.Target="Translation";
-            move.Duration=TimeSpan.FromMilliseconds(167);
-            move.InsertKeyFrame(1,destination,Compositor.CreateCubicBezierEasingFunction(new(.55f,.55f),new(0,1)));
-            TabUnderline.StartAnimation(move);
-            _tabSlide=move;
-        }
-        _lineX=target;
+        if (_forecastFade != null) HourPanel.StopAnimation(_forecastFade);
+        HourPanel.Opacity = 1;
+        if (!InteractiveMotion || _closed) return;
+        var fade = Compositor.CreateScalarKeyFrameAnimation();
+        fade.Target = "Opacity";
+        fade.Duration = TimeSpan.FromMilliseconds(167);
+        fade.InsertKeyFrame(0,.68f);
+        fade.InsertKeyFrame(1,1,Compositor.CreateCubicBezierEasingFunction(new(.1f,.9f),new(.2f,1)));
+        HourPanel.StartAnimation(fade);
+        _forecastFade = fade;
     }
 
     private void ReadingFeedback()
@@ -70,7 +61,9 @@ public sealed partial class MainWindow
     }
     private void FinishMicroMotion()
     {
-        if(!float.IsNaN(_lineX))ShowMetricLine(_lineX,false);
+        if(_forecastFade!=null)HourPanel.StopAnimation(_forecastFade);
+        HourPanel.Opacity=1;
+        StopDrops();
         if(_hourFade!=null)HourDetail.StopAnimation(_hourFade);
         HourDetail.Opacity=1;
     }
@@ -80,6 +73,9 @@ public sealed partial class MainWindow
         {
             if(_closed)return;
             Contrast=HighContrastActive();
+            _calendarPalette=null;
+            if(Contrast)WeatherMap.RefreshLayerStyles();
+            _detailDrawn=null;
             Layout();Repaint();WeatherText();
             if(!InteractiveMotion)FinishMicroMotion();
         });

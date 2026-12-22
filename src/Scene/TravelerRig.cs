@@ -27,7 +27,13 @@ internal sealed partial class LandscapePainter
     {
         // Character paths use a common light direction, with cool ambient light at night.
         var a=Blend(dark,tint,ambience);
-        var b=Blend(bright,tint,ambience*.67f);
+        var b=Blend(bright,tint,ambience*(sky.Landscape==null?.67f:.87f));
+        if(sky.Landscape!=null)
+        {
+            if(sun.Side<-.14f)(x0,x1)=(x1,x0);
+            b=Blend(b,rimColor,rimAmount);
+            if(sky.Snow) a=Blend(a,0xABC9E5,sky.Night?.03f:.11f);
+        }
         if(gradients.Count>450){foreach(var resource in gradients.Values)resource.Dispose();gradients.Clear();}
         if(!gradients.TryGetValue((a,b),out var brush))
         {
@@ -87,6 +93,7 @@ internal sealed partial class LandscapePainter
         body=Motion.Body*root;
         face=Motion.Face*body;
         // Both soles stay pinned to the rock. The shoulders and pelvis take the movement.
+        if(sky.Landscape!=null)CastShadow();
         d.Transform=root;
         for(int i=4;i>=1;i--) Oval(-17,145.3f,38+i*7,2+i*1.58f,C(0x051326,.115f),.045f);
         Oval(16,145,24,3.6f,C(0x08101C,.61f));
@@ -170,7 +177,11 @@ internal sealed partial class LandscapePainter
         }
         Shade("M -11 -4 L 9 -5 Q 10 2 22 5 C 27 6 29 9 28 14 L -12 14 Q -15 10 -11 -4 Z",
             leather,brown,-12,4,23,1);
-        Fill("M -13 12 Q 7 14 28 11 L 28 16 Q 16 19 -13 17 Z",0x172029);
+        const string sole="M -13 12 Q 7 14 28 11 L 28 16 Q 16 19 -13 17 Z";
+        Fill(sole,0x172029);
+#if VERIFY
+        if(PixelAudit.Enabled && M.Invert(world,out var local))footMarks.Add((sole,d.Transform*local));
+#endif
         Stroke("M -12 12 L 9 12 Q 19 13 28 11",0xECC386,1.68f);
         Stroke("M 3 1 L 10 -1 M 6 4 L 14 2 M 10 7 L 19 4",0xD8B078,1.52f);
         Stroke("M -7 1 L -8 8 L 4 10",0x251C17,2);

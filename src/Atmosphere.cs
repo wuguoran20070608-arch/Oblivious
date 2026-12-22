@@ -15,7 +15,7 @@ using Windows.UI;
 
 namespace Oblivious;
 
-/// <summary>One native D2D drawing surface on a WinUI composition visual. No frame readback in the app.</summary>
+/// <summary>One WinUI composition visual. Alternate render resolutions share one brush without frame readback.</summary>
 internal sealed class Atmosphere : IDisposable
 {
     private readonly Canvas host;
@@ -29,10 +29,16 @@ internal sealed class Atmosphere : IDisposable
     public Outfit? PresentedOutfit {get;private set;}
     public event Action? OutfitChanged;
 #if VERIFY
+    public (int Stars,int Ripples,int Escapes,int People) Measurements=>
+        (painter.DrawnStars,painter.WaterMarks,painter.Outside,painter.People);
+    public byte[] DrawIds(int w,int h)=>painter.RasterizeMarks(w,h);
     public double HoldFraction=-1;
     public float? SurfaceScale;
+    internal CompositionDrawingSurface? PresentedSurface => brush?.Surface as CompositionDrawingSurface;
+    internal bool HasAlternate => alternate != null;
     public (int Width,int Height) SurfaceSize=>(pixelWidth,pixelHeight);
     public Action<double,MotionQuality,string,bool>? FrameSample;
+    public Action<double,double>? DrawSample;
 #endif
     public float ClearWidth {get;set;}
     public float HeaderHeight {get;set;}
@@ -40,7 +46,8 @@ internal sealed class Atmosphere : IDisposable
     public void Redraw()=>Draw(false);
     private CanvasDevice? device;
     private CompositionGraphicsDevice? graphics;
-    private CompositionDrawingSurface? surface;
+    private CompositionDrawingSurface? surface, alternate;
+    private (float Width,float Height,float Scale) viewport;
     private CompositionSurfaceBrush? brush;
     private SpriteVisual? sprite;
     private CanvasBitmap? bank, winter;
@@ -102,7 +109,7 @@ internal sealed class Atmosphere : IDisposable
             device=d;
             d.DeviceLost+=Lost;
             graphics=CanvasComposition.CreateCompositionGraphicsDevice(compositor,d);
-            surface=graphics.CreateDrawingSurface(new Size(1,1),DirectXPixelFormat.B8G8R8A8UIntNormalized,DirectXAlphaMode.Premultiplied);
+            surface=CreateSurface(1,1);
             brush=compositor.CreateSurfaceBrush(surface);
             brush.Stretch=CompositionStretch.Fill;
             sprite=compositor.CreateSpriteVisual();
@@ -187,6 +194,10 @@ internal sealed class Atmosphere : IDisposable
             Draw(true);
         }
     }
+    private CompositionDrawingSurface CreateSurface(int width,int height) =>
+        graphics!.CreateDrawingSurface(new Size(width,height),DirectXPixelFormat.B8G8R8A8UIntNormalized,
+            DirectXAlphaMode.Premultiplied);
+
     private void Draw(bool update)
     {
         if (disposed || !configured || suspended || surface==null || bank==null || winter==null || tonemap==null ||
@@ -203,12 +214,29 @@ internal sealed class Atmosphere : IDisposable
             int pw=(int)MathF.Ceiling(w*scale),ph=(int)MathF.Ceiling(h*scale);
             if (pw!=pixelWidth || ph!=pixelHeight)
             {
-                CanvasComposition.Resize(surface,new Size(pw,ph));
+                // Light uses a smaller raster than Standard/Still on high-DPI displays.
+                // Repeated Resize on the same surface retained GPU allocations on switches.
+                // Only keep the other resolution for this exact viewport and scale.
+                if (viewport==(w,h,ratio))
+                {
+                    var next=alternate??=CreateSurface(pw,ph);
+                    brush!.Surface=next;
+                    alternate=surface;
+                    surface=next;
+                }
+                else
+                {
+                    alternate?.Dispose();
+                    alternate=null;
+                    CanvasComposition.Resize(surface,new Size(pw,ph));
+                    viewport=(w,h,ratio);
+                }
                 pixelWidth=pw;pixelHeight=ph;
             }
             double dt=update ? Math.Min(.15,Stopwatch.GetElapsedTime(previous,start).TotalSeconds):0;
 #if VERIFY
-            if(update && FrameSample!=null)FrameSample(Stopwatch.GetElapsedTime(previous,start).TotalMilliseconds,quality,input.Key,Blend.InFlight);
+            double gap=update?Stopwatch.GetElapsedTime(previous,start).TotalMilliseconds:0;
+            if(update && FrameSample!=null)FrameSample(gap,quality,input.Key,Blend.InFlight);
 #endif
             if (update) previous=start;
             wind.Advance(dt);
@@ -230,8 +258,12 @@ internal sealed class Atmosphere : IDisposable
                     input.Snow?winter:bank,tonemap,Blend,bank,winter,ClearWidth,HeaderHeight);
             }
             Frames++;
-            CpuDrawMilliseconds+=Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-            Outfit? visibleClothes=showPerson ? Motion.Wearing:null;
+            double drawn=Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            CpuDrawMilliseconds+=drawn;
+#if VERIFY
+            if(update && !Blend.InFlight)DrawSample?.Invoke(gap,drawn);
+#endif
+            Outfit? visibleClothes=painter.HasVisibleTraveler ? Motion.Wearing:null;
             if(visibleClothes!=PresentedOutfit)
             {
                 PresentedOutfit=visibleClothes;
@@ -240,7 +272,7 @@ internal sealed class Atmosphere : IDisposable
         }
         catch (Exception ex)
         {
-            if(device!=null && device.IsDeviceLost(ex.HResult)) ResetDevice();
+            if(WeatherGraphics.ReportLoss(device,ex)) ResetDevice();
             else Fail(ex);
         }
     }
@@ -257,6 +289,7 @@ internal sealed class Atmosphere : IDisposable
         bank?.Dispose();bank=null;
         sprite?.Dispose();sprite=null;
         brush?.Dispose();brush=null;
+        alternate?.Dispose();alternate=null;viewport=default;
         surface?.Dispose();surface=null;
         graphics?.Dispose();graphics=null;
         pixelWidth=pixelHeight=0;

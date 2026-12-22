@@ -91,9 +91,17 @@ public sealed partial class WeatherService
         string name = query.Trim().Replace('，', ',');
         if (name.Length == 0) return Popular.ToArray();
         if (name.Length > 100) return [];
+        string original = name;
         if (name.Length >= 3 && name.EndsWith('市')) name = name[..^1];
         var alias = name.Replace("'", "").Replace(" ", "");
         if (alias.Length == 0) return [];
+        // A city such as 苏州 must remain selectable even if a landmark contains its name.
+        var exact = Locations.Skip(Popular.Count).FirstOrDefault(x => x.Place.Name == name ||
+            x.Alias.Equals(alias, StringComparison.OrdinalIgnoreCase)).Place;
+        if (exact != null) return [exact];
+        var domestic = PlaceIndex.Search(original);
+        if (domestic.Length != 0 && (alias.Length > 1 || domestic.Any(c => c.Name == name)))
+            return domestic;
         var local = Locations.Where(x => x.Place.Name.Contains(name, StringComparison.Ordinal)
             || x.Alias.StartsWith(alias, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(x => x.Place.Name == name || x.Alias.Equals(alias, StringComparison.OrdinalIgnoreCase))

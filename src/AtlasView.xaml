@@ -1,0 +1,246 @@
+<UserControl x:Class="Oblivious.AtlasView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid x:Name="Root" RowDefinitions="Auto,*">
+        <Grid.Resources>
+            <ResourceDictionary>
+                <ResourceDictionary.ThemeDictionaries>
+                    <ResourceDictionary x:Key="Default">
+                        <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="#21242A"/>
+                        <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="#21242A"/>
+                        <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="#21242A"/>
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="#FFDA56"/>
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="#FFE486"/>
+                        <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="#EDC345"/>
+                        <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#FFDA56"/>
+                        <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#FFE486"/>
+                        <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#EDC345"/>
+                        <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#FFDA56"/>
+                        <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="#FFE486"/>
+                        <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" Color="#EDC345"/>
+                        <SolidColorBrush x:Key="MapFloatBrush" Color="#F01E222B"/>
+                        <SolidColorBrush x:Key="MapPanelBrush" Color="#1B2332"/>
+                        <SolidColorBrush x:Key="MapPanelCardBrush" Color="#292E3F"/>
+                        <SolidColorBrush x:Key="MapMutedBrush" Color="#B7C8DD"/>
+                        <SolidColorBrush x:Key="MapLineBrush" Color="#32FFFFFF"/>
+                        <SolidColorBrush x:Key="MapSourceBrush" Color="#9FCAFC"/>
+                        <SolidColorBrush x:Key="MapActiveBrush" Color="#FFDD6B"/>
+                        <SolidColorBrush x:Key="MapOnActiveBrush" Color="#142031"/>
+                        <SolidColorBrush x:Key="MapAccentTextBrush" Color="#FFDA57"/>
+                        <SolidColorBrush x:Key="SliderTrackValueFill" Color="#FFDD53"/>
+                        <SolidColorBrush x:Key="SliderThumbBackground" Color="#FFD64F"/>
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="HighContrast">
+                        <SolidColorBrush x:Key="MapFloatBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                        <SolidColorBrush x:Key="MapPanelBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                        <SolidColorBrush x:Key="MapPanelCardBrush" Color="{ThemeResource SystemColorWindowColor}"/>
+                        <SolidColorBrush x:Key="MapMutedBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+                        <SolidColorBrush x:Key="MapLineBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+                        <SolidColorBrush x:Key="MapSourceBrush" Color="{ThemeResource SystemColorHotlightColor}"/>
+                        <SolidColorBrush x:Key="MapActiveBrush" Color="{ThemeResource SystemColorHighlightColor}"/>
+                        <SolidColorBrush x:Key="MapOnActiveBrush" Color="{ThemeResource SystemColorHighlightTextColor}"/>
+                        <SolidColorBrush x:Key="MapAccentTextBrush" Color="{ThemeResource SystemColorWindowTextColor}"/>
+                        <SolidColorBrush x:Key="SliderTrackValueFill" Color="{ThemeResource SystemColorHighlightColor}"/>
+                        <SolidColorBrush x:Key="SliderThumbBackground" Color="{ThemeResource SystemColorHighlightColor}"/>
+                    </ResourceDictionary>
+                </ResourceDictionary.ThemeDictionaries>
+                <Style x:Key="Tool" TargetType="Button" BasedOn="{StaticResource SubtleButtonStyle}">
+                    <Setter Property="Padding" Value="0"/><Setter Property="Height" Value="36"/><Setter Property="Width" Value="36"/>
+                    <Setter Property="CornerRadius" Value="6"/>
+                </Style>
+                <Style x:Key="Soft" TargetType="TextBlock">
+                    <Setter Property="Foreground" Value="{ThemeResource MapMutedBrush}"/><Setter Property="FontSize" Value="13"/>
+                </Style>
+                <Style x:Key="Overlay" TargetType="Border">
+                    <Setter Property="Background" Value="{ThemeResource MapFloatBrush}"/><Setter Property="CornerRadius" Value="8"/>
+                    <Setter Property="Padding" Value="3"/>
+                </Style>
+            </ResourceDictionary>
+        </Grid.Resources>
+        <Grid x:Name="Heading" RowDefinitions="Auto,Auto" Padding="0,0,0,12" ColumnDefinitions="Auto,*,Auto">
+            <TextBlock Text="天气地图" Style="{StaticResource PanelTitle}" AutomationProperties.HeadingLevel="Level2"/>
+            <TextBlock x:Name="Subtitle" Grid.Column="1" Margin="16,0,8,0" VerticalAlignment="Center" FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
+            <Button Grid.Column="2" x:Name="Expand" Padding="12,6"><StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon Glyph="&#xE740;" FontSize="14"/><TextBlock Text="展开地图"/></StackPanel></Button>
+        </Grid>
+        <Grid x:Name="Body" RequestedTheme="Dark" Background="{ThemeResource MapPanelBrush}" Grid.Row="1" ColumnDefinitions="Auto,*" CornerRadius="0">
+            <ScrollViewer x:Name="Rail" Width="288" Background="{ThemeResource MapPanelBrush}" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Padding="14,16" Spacing="14">
+                    <Grid ColumnDefinitions="*,Auto" Padding="4,0">
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="天气地图" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="Saved" TextWrapping="Wrap" MaxWidth="210" Style="{StaticResource Soft}" FontSize="12"/>
+                        </StackPanel>
+                        <Button x:Name="ToCard" Grid.Column="1" Style="{StaticResource Tool}" ToolTipService.ToolTip="返回首页卡片 (Esc)" AutomationProperties.Name="返回首页卡片"><FontIcon Glyph="&#xE73F;" FontSize="16"/></Button>
+                    </Grid>
+                    <Border Background="{ThemeResource MapPanelCardBrush}" Padding="16,15" CornerRadius="12">
+                        <StackPanel Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                <FontIcon Glyph="&#xE81D;" Foreground="{ThemeResource MapAccentTextBrush}" FontSize="16"/>
+                                <TextBlock x:Name="PointName" MaxWidth="186" TextTrimming="CharacterEllipsis" FontSize="16" FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <TextBlock x:Name="PointInfo" Style="{StaticResource Soft}"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+                                <TextBlock x:Name="Reading" FontSize="38" FontWeight="SemiLight"/>
+                                <TextBlock x:Name="Unit" FontSize="17" VerticalAlignment="Bottom" Margin="0,0,0,5"/>
+                            </StackPanel>
+                            <TextBlock x:Name="PointTime" Style="{StaticResource Soft}"/>
+                            <Border Background="{ThemeResource MapLineBrush}" Height="1" Margin="0,5"/>
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="9">
+                                <TextBlock x:Name="K0" Style="{StaticResource Soft}"/><TextBlock x:Name="V0" Grid.Column="1" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="K1" Grid.Row="1" Style="{StaticResource Soft}"/><TextBlock x:Name="V1" Grid.Row="1" Grid.Column="1" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="K2" Grid.Row="2" Style="{StaticResource Soft}"/><TextBlock x:Name="V2" Grid.Row="2" Grid.Column="1" FontWeight="SemiBold"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                    <Grid Padding="4,0" ColumnDefinitions="*,Auto">
+                        <TextBlock Text="附近地点" FontSize="16" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="CityLayer" Grid.Column="1" Style="{StaticResource Soft}" VerticalAlignment="Bottom"/>
+                    </Grid>
+                    <StackPanel x:Name="Places" Spacing="2"/>
+                    <TextBlock Text="选择附近地点，或点击地图查看网格插值。可拖动地图、滚轮缩放。使用左右键逐帧查看，空格播放或暂停。" TextWrapping="Wrap" Style="{StaticResource Soft}" Margin="4,0"/>
+                </StackPanel>
+            </ScrollViewer>
+            <Grid Grid.Column="1" x:Name="Scene" Background="#253249">
+                <Image x:Name="Surface" Stretch="Fill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsHitTestVisible="False"/>
+                <Canvas x:Name="Flow" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" IsHitTestVisible="False"/>
+                <Grid x:Name="Hit" Background="Transparent" IsTabStop="True" UseSystemFocusVisuals="True" FocusVisualMargin="-4" AutomationProperties.Name="天气地图。方向键切换小时，空格播放，加减号缩放。" />
+                <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14" x:Name="Tools">
+                    <Border Style="{StaticResource Overlay}" x:Name="ToolFrame"><StackPanel x:Name="Layers" Orientation="Horizontal" Spacing="2"/></Border>
+                    <ComboBox x:Name="Picker" Background="{ThemeResource MapFloatBrush}" MinHeight="42" Width="138" CornerRadius="8" AutomationProperties.Name="选择气象图层"/>
+                    <DropDownButton x:Name="Advanced" MinHeight="42" Background="{ThemeResource MapFloatBrush}" Padding="10,4" CornerRadius="8" AutomationProperties.Name="专业图层">
+                        <DropDownButton.Content>
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE81E;" FontSize="15"/>
+                                <TextBlock x:Name="AdvancedCaption" Text="专业图层" FontSize="13"/>
+                            </StackPanel>
+                        </DropDownButton.Content>
+                        <DropDownButton.Flyout>
+                            <MenuFlyout x:Name="LayerMenu">
+                                <MenuFlyoutItem x:Name="RadarEntry" Text="雷达回波"/>
+                                <MenuFlyoutItem x:Name="NowcastEntry" Text="短临外推"/>
+                                <MenuFlyoutItem x:Name="WarningEntry" Text="天气预警"/>
+                                <MenuFlyoutItem x:Name="StormEntry" Text="台风与热带气旋"/>
+                                <MenuFlyoutItem x:Name="FlashEntry" Text="闪电"/>
+                                <MenuFlyoutSeparator/>
+                                <MenuFlyoutItem x:Name="WinterEntry" Text="冬季 · 逐时降雪量"/>
+                                <MenuFlyoutItem x:Name="AirEntry" Text="空气质量 · US AQI"/>
+                            </MenuFlyout>
+                        </DropDownButton.Flyout>
+                    </DropDownButton>
+                    <Border x:Name="MainReturn" Style="{StaticResource Overlay}" Visibility="Collapsed">
+                        <Button x:Name="ToForecast" Style="{StaticResource Tool}" Width="94" ToolTipService.ToolTip="回到气象预报图层" AutomationProperties.Name="回到气象预报图层">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon FontSize="13" Glyph="&#xE72B;"/><TextBlock Text="预报图层" FontSize="13"/>
+                            </StackPanel>
+                        </Button>
+                    </Border>
+                    <Border x:Name="MiniOpen" Style="{StaticResource Overlay}">
+                        <Button x:Name="Big" Style="{StaticResource Tool}" ToolTipService.ToolTip="展开地图" AutomationProperties.Name="展开地图"><FontIcon Glyph="&#xE740;" FontSize="16"/></Button>
+                    </Border>
+                </StackPanel>
+                <AutoSuggestBox x:Name="Search" HorizontalAlignment="Right" VerticalAlignment="Top" Width="244" Margin="14,16" CornerRadius="8" Background="{ThemeResource MapFloatBrush}" QueryIcon="Find" PlaceholderText="搜索附近地点" AutomationProperties.Name="搜索附近地点"/>
+                <Border x:Name="HideDock" Style="{StaticResource Overlay}" HorizontalAlignment="Left" VerticalAlignment="Center" Padding="0" CornerRadius="0,6,6,0">
+                    <Button x:Name="HideRail" Style="{StaticResource Tool}" Width="24" Height="44" AutomationProperties.Name="切换地点面板" ToolTipService.ToolTip="切换地点面板"><FontIcon x:Name="HideGlyph" Glyph="&#xE76B;" FontSize="13"/></Button>
+                </Border>
+                <StackPanel x:Name="ZoomTools" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14,74,14,0">
+                    <Border Style="{StaticResource Overlay}" x:Name="CloseFrame"><Button x:Name="Back" Style="{StaticResource Tool}" ToolTipService.ToolTip="返回首页卡片 (Esc)" AutomationProperties.Name="返回首页卡片"><FontIcon Glyph="&#xE73F;" FontSize="16"/></Button></Border>
+                    <Border Style="{StaticResource Overlay}">
+                        <StackPanel>
+                            <Button x:Name="Plus" Style="{StaticResource Tool}" ToolTipService.ToolTip="放大" AutomationProperties.Name="放大"><FontIcon Glyph="&#xE710;" FontSize="16"/></Button>
+                            <Border Background="{ThemeResource MapLineBrush}" Height="1" Margin="4,0"/>
+                            <Button x:Name="Minus" Style="{StaticResource Tool}" ToolTipService.ToolTip="缩小" AutomationProperties.Name="缩小"><FontIcon Glyph="&#xE738;" FontSize="16"/></Button>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Overlay}" x:Name="ResetBox">
+                        <Button x:Name="Home" Style="{StaticResource Tool}" ToolTipService.ToolTip="回到区域全景" AutomationProperties.Name="回到区域全景"><FontIcon Glyph="&#xE81D;" FontSize="17"/></Button>
+                    </Border>
+                </StackPanel>
+                <StackPanel VerticalAlignment="Bottom" Margin="16,0,16,9" Spacing="7" x:Name="Foot">
+                    <Grid x:Name="KeyStrip" ColumnDefinitions="Auto,*,Auto">
+                        <Border Style="{StaticResource Overlay}" Padding="10,0,10,0" x:Name="Options">
+                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                <CheckBox x:Name="Wind" MinWidth="0" Content="风向动画" FontSize="13"/>
+                                <CheckBox x:Name="Districts" MinWidth="0" Content="区界" IsChecked="True" FontSize="13"/>
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="LegendPanel" Style="{StaticResource Overlay}" Grid.Column="2" Padding="10,5" VerticalAlignment="Center" CornerRadius="8">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <TextBlock x:Name="LegendUnit" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"/>
+                                <Grid Width="272" Grid.Column="1" x:Name="Legend" RowDefinitions="6,Auto" RowSpacing="1">
+                                    <Border CornerRadius="3" x:Name="Gradient"/>
+                                    <Grid x:Name="LegendLabels" Grid.Row="1"/>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <Border x:Name="TimeDock" Background="{ThemeResource MapFloatBrush}" CornerRadius="12" Padding="12,9">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" x:Name="PlayRow">
+                            <Button x:Name="Play" Style="{StaticResource ForecastCell}" Padding="0" Background="{ThemeResource MapActiveBrush}" Foreground="{ThemeResource MapOnActiveBrush}" CornerRadius="20" Width="38" Height="38" VerticalAlignment="Center">
+                                <FontIcon x:Name="PlayGlyph" FontSize="15" Glyph="&#xE768;"/>
+                            </Button>
+                            <Grid Grid.Column="1" RowDefinitions="Auto,28,Auto">
+                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                                    <TextBlock x:Name="Moment" VerticalAlignment="Center" Foreground="{ThemeResource MapAccentTextBrush}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                                    <StackPanel x:Name="SpanPicker" Grid.Column="1" Spacing="5" Orientation="Horizontal">
+                                        <Button x:Name="Now" Padding="8,1" FontSize="12" Style="{StaticResource SubtleButtonStyle}" Content="现在" ToolTipService.ToolTip="回到预报起点"/>
+                                        <ToggleButton x:Name="Day" Padding="8,1" FontSize="12" Content="单日"/>
+                                        <ToggleButton x:Name="Ten" Padding="8,1" FontSize="12" Content="10 天" IsChecked="True"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Slider x:Name="Time" Grid.Row="1" StepFrequency="1" SmallChange="1" LargeChange="24" Minimum="0" Maximum="1" IsThumbToolTipEnabled="False" AutomationProperties.Name="预报时间" VerticalAlignment="Center" Height="30">
+                                </Slider>
+                                <Grid x:Name="Ticks" Grid.Row="2" MinHeight="18"/>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="RadarKey" Background="{ThemeResource MapFloatBrush}" Padding="10,5" CornerRadius="7" HorizontalAlignment="Right" Visibility="Collapsed" ToolTipService.ToolTip="反射率色标，单位为 dBZ。平滑图像只适合定性判读。">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <StackPanel Spacing="2" HorizontalAlignment="Right">
+                                <TextBlock Text="dBZ" FontSize="11"/><TextBlock Text="雨" FontSize="11" HorizontalAlignment="Right"/><TextBlock Text="雪" FontSize="11" HorizontalAlignment="Right"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="3">
+                                <Grid x:Name="RadarLevels" Width="222"/>
+                                <Border x:Name="RainScale" Height="12" CornerRadius="3"/>
+                                <Border x:Name="SnowScale" Height="12" CornerRadius="3"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="EventDock" Background="{ThemeResource MapFloatBrush}" Padding="14,10" CornerRadius="12" Visibility="Collapsed" RequestedTheme="Dark">
+                        <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="7">
+                                <TextBlock x:Name="EventHeading" Foreground="{ThemeResource MapAccentTextBrush}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                                <ProgressRing x:Name="EventBusy" Grid.Column="1" Width="20" Height="20" IsActive="False"/>
+                                <ComboBox x:Name="EventChoice" Grid.Column="2" Visibility="Collapsed" Width="170" AutomationProperties.Name="选择事件"/>
+                                <Button x:Name="EventReload" Grid.Column="3" Style="{StaticResource Tool}" Width="32" Height="32" AutomationProperties.Name="更新专业图层" ToolTipService.ToolTip="更新专业图层"><FontIcon FontSize="15" Glyph="&#xE72C;"/></Button>
+                            </Grid>
+                            <Grid Grid.Row="1" x:Name="EventTimeline" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9" Visibility="Collapsed">
+                                <Button x:Name="EventPlay" Width="32" Height="32" Padding="0" CornerRadius="16" Background="{ThemeResource MapActiveBrush}" Foreground="{ThemeResource MapOnActiveBrush}" Style="{StaticResource ForecastCell}" AutomationProperties.Name="播放"><FontIcon x:Name="EventGlyph" Glyph="&#xE768;" FontSize="13"/></Button>
+                                <Slider x:Name="EventTime" Grid.Column="1" StepFrequency="1" SmallChange="1" LargeChange="3" Minimum="0" Maximum="1" IsThumbToolTipEnabled="False" Height="30" VerticalAlignment="Center" AutomationProperties.Name="观测时间">
+                                </Slider>
+                                <TextBlock x:Name="EventClock" Grid.Column="2" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            </Grid>
+                            <TextBlock x:Name="EventSummary" Grid.Row="2" TextWrapping="Wrap" MaxLines="4" TextTrimming="CharacterEllipsis" FontSize="13" Foreground="{ThemeResource MapMutedBrush}" IsTextSelectionEnabled="True"/>
+                            <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="10">
+                                <HyperlinkButton x:Name="EventSource" Padding="0" FontSize="12" Foreground="{ThemeResource MapSourceBrush}" MinHeight="18" HorizontalAlignment="Left"/>
+                                <HyperlinkButton x:Name="SecondSource" Padding="0" FontSize="12" Foreground="{ThemeResource MapSourceBrush}" MinHeight="18" HorizontalAlignment="Left" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border CornerRadius="4" HorizontalAlignment="Right" Background="{ThemeResource MapFloatBrush}" Padding="5,1"><TextBlock x:Name="Attribution" FontSize="11" TextWrapping="Wrap"/></Border>
+                </StackPanel>
+                <Border x:Name="LayerNote" Background="{ThemeResource MapFloatBrush}" Padding="10,6" CornerRadius="6" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,68,68,0" Visibility="Collapsed" IsHitTestVisible="False">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBlock x:Name="LayerMessage" MaxWidth="440" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12" AutomationProperties.LiveSetting="Polite"/>
+                        <Button x:Name="RetryMap" Grid.Column="1" Content="重试" AutomationProperties.Name="重试加载区域地图" Visibility="Collapsed"/>
+                    </Grid>
+                </Border>
+            </Grid>
+            <Grid Grid.ColumnSpan="2" x:Name="MapLoading" Background="{ThemeResource MapPanelBrush}" CornerRadius="14">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="18" Padding="14">
+                    <ProgressRing x:Name="MapBusy" AutomationProperties.Name="正在加载区域地图" IsActive="False" Width="32" Height="32"/>
+                    <TextBlock x:Name="LoadText" Text="正在准备区域地图" TextWrapping="Wrap" TextAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                    <Button x:Name="Again" HorizontalAlignment="Center" Content="重新加载" Visibility="Collapsed"/>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

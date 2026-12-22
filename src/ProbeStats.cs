@@ -20,10 +20,10 @@ internal sealed class EngineCounters : IDisposable
     [DllImport("pdh.dll")] static extern uint PdhGetFormattedCounterArrayW(nint counter,uint fmt,ref uint length,out uint count,nint buf);
     [DllImport("pdh.dll")] static extern uint PdhCloseQuery(nint query);
     [StructLayout(LayoutKind.Sequential)] private struct Item { public nint name; public uint status; public double value; }
-    public EngineCounters()
+    public EngineCounters(string path=@"\GPU Engine(*)\Utilization Percentage")
     {
         if(PdhOpenQueryW(0,0,out query)!=0) return;
-        if(PdhAddEnglishCounterW(query,@"\GPU Engine(*)\Utilization Percentage",0,out counter)!=0)return;
+        if(PdhAddEnglishCounterW(query,path,0,out counter)!=0)return;
         PdhCollectQueryData(query);
     }
     public double Get()

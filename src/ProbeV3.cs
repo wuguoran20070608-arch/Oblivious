@@ -45,6 +45,13 @@ public sealed partial class MainWindow
         static double Left(FrameworkElement e,FrameworkElement relative)=>e.TransformToVisual(relative).TransformPoint(new Point(0,0)).X;
         async Task ScaledShot(double factor)
         {
+            // The hero suspends when the forecast has scrolled it out of view. Exercise
+            // resolution changes only after navigation and the return animation have settled.
+            Scroller.Focus(FocusState.Programmatic);
+            Scroller.ChangeView(null,0,null,true);
+            await Task.Delay(180);
+            CheckViewport();
+            Assert(!_outOfView && _atmosphere.Ready, $"visible hero before scaling to {factor:P0}");
             _atmosphere.SurfaceScale=(float)factor;
             _atmosphere.Redraw();
             Assert(_atmosphere.SurfaceSize==((int)Math.Ceiling(Hero.ActualWidth*factor),(int)Math.Ceiling(Hero.ActualHeight*factor)),
@@ -54,8 +61,8 @@ public sealed partial class MainWindow
             await SearchAsync("武汉",false);
             Assert(Search.ItemsSource is City[] list && list[0]==WeatherService.Wuhan && DismissSearch(),$"city lookup at {factor:P0}");
             Search.Text="";
-            var timeBefore=(_mode,_selectedHour);
-            Assert(GoToMorning() && FocusReading.Text.Contains("明天 08:00") && _mode==2,$"morning wind at {factor:P0}");
+            var timeBefore=(_metric,_selectedHour);
+            Assert(GoToMorning() && FocusReading.Text.Contains("明天 08:00") && _metric==ForecastMetric.Wind,$"morning wind at {factor:P0}");
             await Task.Delay(445);
             Probe.Write($"focus {FocusManager.GetFocusedElement(Root.XamlRoot)?.GetType().Name} suggestions {Search.IsSuggestionListOpen}");
             Assert(!Search.IsSuggestionListOpen && _hourPool[_selectedHour-_offset].Button.FocusState==FocusState.Keyboard,$"focus in forecast at {factor:P0}");
@@ -70,14 +77,16 @@ public sealed partial class MainWindow
             encoder.SetPixelData(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Premultiplied,(uint)bitmap.PixelWidth,(uint)bitmap.PixelHeight,96,96,bytes);
             await encoder.FlushAsync();
             Assert(Math.Abs(bitmap.PixelWidth-Root.ActualWidth*factor)<3 && Math.Abs(bitmap.PixelHeight-Root.ActualHeight*factor)<3,$"target {factor:P0} {bitmap.PixelWidth}x{bitmap.PixelHeight} desktop {Root.XamlRoot.RasterizationScale}");
-            Assert(EscapeView() && timeBefore==(_mode,_selectedHour),$"return to forecast at {factor:P0}");
+            Assert(EscapeView() && timeBefore==(_metric,_selectedHour),$"return to forecast at {factor:P0}");
             DismissSearch();
             _atmosphere.SurfaceScale=null;
             _atmosphere.Redraw();
         }
         if(suite is "attire" or "all")
         {
-            SetPreview("day");HeatSlider.Value=30;SpeedSlider.Value=38;
+            SetPreview("day");
+            _samplePlace=PlaceIndex.All.Single(p=>p.Code=="420111").City;
+            AnimateScene();HeatSlider.Value=30;SpeedSlider.Value=38;
             await AwaitPhoto("day");await Task.Delay(3200);
             string hat=Summary.Text;
             var rig=_atmosphere.Motion;
@@ -197,18 +206,18 @@ public sealed partial class MainWindow
         {
             var stable=new[]{Tabs.Children[0],Tabs.Children[1],Tabs.Children[2],TimeCells.Children[3],Week.Children[2]};
             await Tap(_hourPool[3].Button);
-            Assert(_selectedHour==3 && FocusReading.Text.Contains(_vm.Report!.Hours[3].Time.ToString("HH:mm")),"select hour by UI Automation");
+            Assert(SelectedColumn==3 && FocusReading.Text.Contains(_timeline.Samples[_offset+3].Time.ToString("HH:mm")),"select hour by UI Automation");
             var item=_hourPool[3].Button;
             bool focused=item.Focus(FocusState.Keyboard);
             await Task.Delay(90);
             Assert(focused && item.FocusState==FocusState.Keyboard,"keyboard focus inside hour grid");
-            Assert(HandleHourKey(VirtualKey.Right,_selectedHour) && _selectedHour==4 && _hourPool[4].Button.FocusState==FocusState.Keyboard,"keyboard step and focus");
+            Assert(HandleHourKey(VirtualKey.Right,_selectedHour) && SelectedColumn==4 && _hourPool[4].Button.FocusState==FocusState.Keyboard,"keyboard step and focus");
             await Tap((Button)Tabs.Children[2]);
             await shot("wind",HourlyCard);
-            Assert(_mode==2 && _selectedHour==4 && FocusReading.Text.Contains("风速") && TabUnderline.Translation.X>97,"wind keeps selection and moves indicator");
+            Assert(_metric==ForecastMetric.Wind && SelectedColumn==4 && FocusReading.Text.Contains("风速") && ((Button)Tabs.Children[2]).IsTabStop && PlotTitle.Text=="风速","wind keeps selection and updates active metric");
             for(int j=0;j<10;j++){SelectMetric(j%3);await Task.Delay(31);}
             SelectMetric(1);await Task.Delay(310);
-            Assert(_mode==1 && TabUnderline.Translation.X is >54 and <68,"retarget tab in flight");
+            Assert(_metric==ForecastMetric.Precipitation && ((Button)Tabs.Children[1]).IsTabStop && ((RadioMenuFlyoutItem)MetricMenu.Items[1]).IsChecked,"retarget tab in flight");
             Assert(ReferenceEquals(stable[0],Tabs.Children[0]) && ReferenceEquals(stable[1],Tabs.Children[1]) && ReferenceEquals(stable[2],Tabs.Children[2]) &&
                 ReferenceEquals(stable[3],TimeCells.Children[3]) && ReferenceEquals(stable[4],Week.Children[2]),"native button identity stable");
             HandleHourKey(VirtualKey.End,4);
@@ -216,13 +225,13 @@ public sealed partial class MainWindow
             HandleHourKey(VirtualKey.Home,HourCount-1);
             HandleHourKey(VirtualKey.PageDown,0);
             HandleHourKey(VirtualKey.Enter,_selectedHour);
-            Assert(_selectedHour==Slots && _offset==Slots && _hourPool[0].Button.IsTabStop,"home, page and enter");
+            Assert(_selectedHour==_timeline.Dates[1].Range.First && _offset==_selectedHour && _hourPool[0].Button.IsTabStop,"home, page and enter");
             HandleHourKey(VirtualKey.Left,_selectedHour);
             Assert(_offset==0 && _selectedHour==Slots-1 && _hourPool.Take(Slots).Count(x=>x.Button.IsTabStop)==1,"left wraps back one page with single tab stop");
             resize(500,700);await Task.Delay(460);
             Assert(_offset<=_selectedHour && _selectedHour<_offset+Slots && _hourPool[_selectedHour-_offset].Button.IsTabStop,"selected hour survives resize");
             await shot("compact-chart",HourlyCard);
-            Search.Text="";await SearchAsync("",false);
+            Search.Focus(FocusState.Keyboard);Search.Text="";await SearchAsync("",false);
             Assert(Search.ItemsSource is City[] {Length:>0},"empty search repopulates favorites and suggestions");
             Search.Focus(FocusState.Keyboard);
             Search.IsSuggestionListOpen=true;
@@ -239,15 +248,15 @@ public sealed partial class MainWindow
             Assert(EscapeView() && _preview==null && DemoStart.FocusState==FocusState.Keyboard,"Esc restores demo entry");
             await Task.Delay(610);
             _hourPool[_selectedHour-_offset].Button.Focus(FocusState.Keyboard);
-            var before=(_selectedHour,_mode);
+            var before=(_selectedHour,_metric);
             Assert(GoToMorning(),"jump to tomorrow local time");await Task.Delay(630);
-            Assert(_mode==2 && _vm.Report!.Hours[_selectedHour].Time==_vm.Report.Time.Date.AddDays(1).AddHours(8) &&
+            Assert(_metric==ForecastMetric.Wind && _timeline.Samples[_selectedHour].Time==_vm.Report!.Time.Date.AddDays(1).AddHours(8) &&
                 FocusReading.Text.Contains("明天 08:00") && _hourPool[_selectedHour-_offset].Button.FocusState==FocusState.Keyboard,
                 "morning wind, date and keyboard focus");
             await shot("morning",HourlyCard);
-            Assert(EscapeView() && before==(_selectedHour,_mode) && _hourPool[_selectedHour-_offset].Button.FocusState==FocusState.Keyboard,
+            Assert(EscapeView() && before==(_selectedHour,_metric) && _hourPool[_selectedHour-_offset].Button.FocusState==FocusState.Keyboard,
                 "return to selected metric, hour and focus");
-            SelectMetric(0);SelectHour(0,false);
+            SelectMetric(0);ToCurrent();
         }
         if(suite is "scale" or "all")
         {

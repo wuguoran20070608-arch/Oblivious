@@ -11,9 +11,27 @@ namespace Oblivious;
 
 public sealed partial class MainWindow
 {
+    private long _searchSession;
+    private bool SearchFocused()
+    {
+        if(_closed || Root.XamlRoot==null)return false;
+        for(DependencyObject? item=Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(Root.XamlRoot) as DependencyObject;
+            item!=null;item=VisualTreeHelper.GetParent(item))
+            if(item==Search)return true;
+        return false;
+    }
+    private void BeginSearch()
+    {
+        if (_closed)return;
+        if (_places.IsOpen) { SearchFromPlaces(); return; }
+        if (_navOpen) CloseWeatherNav(false);
+        if (!SearchFocused()) Search.Focus(FocusState.Keyboard);
+        _=SearchAsync(Search.Text.Trim(),false);
+    }
     private async void TypeSearch(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
     {
         if (args.Reason != AutoSuggestionBoxTextChangeReason.UserInput) return;
+        CancelLocation();
         await SearchAsync(sender.Text.Trim(), false);
     }
 
@@ -27,30 +45,37 @@ public sealed partial class MainWindow
         var q = sender.Text.Trim();
         if (args.ChosenSuggestion != null || q.Length == 0) return;
         if (_suggested == q && sender.ItemsSource is City[] { Length: > 0 } list)
-            Choose(list[0]);
+        {
+            if (PlaceIndex.NeedsChoice(q, list)) sender.IsSuggestionListOpen = true;
+            else Choose(list[0]);
+        }
         else await SearchAsync(q, true);
     }
 
     private void Choose(City city)
     {
-        _searchRequest?.Cancel();
-        Search.IsSuggestionListOpen = false;
+        CancelLocation();
+        DismissSearch();
         Search.Text = "";
         Search.ItemsSource = null;
         _suggested = "";
         _places.Hide();
+        if (_preview != null) SetPreview(null);
         Scroller.Focus(FocusState.Programmatic);
         _ = LoadCityAsync(city);
     }
 
     private async Task SearchAsync(string query, bool submit)
     {
+        var session=++_searchSession;
         _searchRequest?.Cancel();
+        bool Valid()=>!_closed && session==_searchSession && Search.Text.Trim()==query && SearchFocused() && !_navOpen;
+        if(!Valid()) return;
         _suggested = "";
         Search.ItemsSource = null;
         if(query.Length==0)
         {
-            Search.ItemsSource=_vm.Prefs.Stars.Concat(Popular).DistinctBy(c=>c.Key).Take(9).ToArray();
+            Search.ItemsSource=_vm.Prefs.Stars.Concat(Popular).DistinctBy(c=>c.Id).Take(9).ToArray();
             Search.IsSuggestionListOpen=true;
             return;
         }
@@ -60,19 +85,27 @@ public sealed partial class MainWindow
         try
         {
             if (!submit) await Task.Delay(320, ct);
-            var items = await _vm.Data.SearchAsync(query, ct);
-            if (ct.IsCancellationRequested || Search.Text.Trim() != query) return;
-            if (submit && items.Length > 0) { Choose(items[0]); return; }
+            var items = await
+#if VERIFY
+                (_testLookup?.Invoke(query,ct) ??
+#endif
+                 _vm.Data.SearchAsync(query, ct)
+#if VERIFY
+                )
+#endif
+                ;
+            if (ct.IsCancellationRequested || request!=_searchRequest || !Valid()) return;
+            if (submit && items.Length > 0 && !PlaceIndex.NeedsChoice(query,items)) { Choose(items[0]); return; }
             _suggested = query;
-            Search.ItemsSource = items.Length > 0 ? items : new[] { "没有找到城市，请换个名称" };
+            Search.ItemsSource = items.Length > 0 ? items : new[] { "没有找到地点，请换个名称" };
             Search.IsSuggestionListOpen = true;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
-        catch (HttpRequestException)
+        catch (HttpRequestException error)
         {
-            if (!ct.IsCancellationRequested)
+            if (!ct.IsCancellationRequested && request==_searchRequest && Valid())
             {
-                Search.ItemsSource = new[] { "城市查询失败，请检查网络" };
+                Search.ItemsSource = new[] { "地点查询失败，" + RetryHint(error) };
                 Search.IsSuggestionListOpen = true;
             }
         }
@@ -96,111 +129,106 @@ public sealed partial class MainWindow
         return button;
     }
 
-    private void BuildPlaces()
-    {
-        var host = new StackPanel { Spacing = 6, Width = 262, RequestedTheme = Root.RequestedTheme };
-        host.Children.Add(Text("我的城市", 18, true));
-        if (_vm.Prefs.Stars.Count == 0)
-            host.Children.Add(new TextBlock { Text = "点击城市名旁的星标即可收藏。", FontSize = 13, Foreground = Muted,
-                Margin = new Thickness(0,6,0,8), TextWrapping = TextWrapping.Wrap });
-        else
-        {
-            var list = new StackPanel { Spacing = 2 };
-            foreach (var city in _vm.Prefs.Stars)
-            {
-                var row = ButtonFor(city.Label, 36);
-                row.HorizontalContentAlignment = HorizontalAlignment.Left;
-                var name = Text(city.Label);
-                if (city.Key == _vm.Prefs.Current.Key) name.Foreground = Accent;
-                row.Content = name;
-                row.Click += (_, _) => Choose(city);
-                list.Children.Add(row);
-            }
-            host.Children.Add(new ScrollViewer { MaxHeight = Math.Clamp(Root.ActualHeight - 350, 84, 226), Content = list });
-        }
-        host.Children.Add(new Border { Background = Divider, Height = 1, Margin = new Thickness(0,3,0,4) });
-        host.Children.Add(Text("常用城市", 14, true));
-        var popular = new Grid { RowSpacing = 4, ColumnSpacing = 4 };
-        for (int j=0; j<3; j++) popular.ColumnDefinitions.Add(new ColumnDefinition());
-        for (int i=0; i<12; i++)
-        {
-            if (i % 3 == 0) popular.RowDefinitions.Add(new RowDefinition());
-            var city = Popular[i];
-            var control = ButtonFor(city.Name);
-            control.Content = city.Name;
-            control.Background = Subtle;
-            control.Click += (_, _) => Choose(city);
-            At(popular,control,i%3,i/3);
-        }
-        host.Children.Add(popular);
-        _places.Content = host;
-    }
+    private static Style MenuStyle(string key) => (Style)Application.Current.Resources[key];
+    private double MenuHeight => Math.Clamp(Root.ActualHeight - TopBar.ActualHeight - 76, 180, 680);
 
     private void BuildOptions()
     {
-        var host = new StackPanel { Width = 280, Spacing = 12, RequestedTheme = Root.RequestedTheme };
-        host.Children.Add(Text("设置", 19, true));
-        void Row(string label, Control c)
+        var host = new StackPanel
         {
-            var g = new Grid { ColumnSpacing = 8 };
-            g.ColumnDefinitions.Add(new ColumnDefinition());
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            At(g,Text(label),0);
-            At(g,c,1);
-            AutomationProperties.SetName(c,label);
-            host.Children.Add(g);
+            Width = Math.Clamp(Root.ActualWidth - 100, 244, 312),
+            Spacing = 8, Padding = new Thickness(0, 0, 8, 0),
+            RequestedTheme = Root.RequestedTheme
+        };
+        var heading = new TextBlock { Text = "设置", Style = MenuStyle("PanelTitle"), Margin = new Thickness(0, 0, 0, 4) };
+        AutomationProperties.SetHeadingLevel(heading, Microsoft.UI.Xaml.Automation.Peers.AutomationHeadingLevel.Level2);
+        host.Children.Add(heading);
+        double scale = TextScale;
+        void Row(string label, Control input)
+        {
+            var row = new Grid { ColumnSpacing = 12, RowSpacing = 4, MinHeight = 36 };
+            row.ColumnDefinitions.Add(new ColumnDefinition());
+            var caption = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+            At(row, caption, 0);
+            if (input is ComboBox && host.Width < 240 * scale)
+            {
+                row.RowDefinitions.Add(new() { Height = GridLength.Auto });
+                row.RowDefinitions.Add(new() { Height = GridLength.Auto });
+                input.HorizontalAlignment = HorizontalAlignment.Stretch;
+                At(row, input, 0, 1);
+            }
+            else
+            {
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                if (input is ComboBox) input.Width = 156 + 70 * (scale - 1);
+                At(row, input, 1);
+            }
+            AutomationProperties.SetName(input, label);
+            AutomationProperties.SetLabeledBy(input, caption);
+            host.Children.Add(row);
         }
-        ComboBox Select(string[] options, int index) => new() { Width = 138, ItemsSource = options, SelectedIndex = index };
+        void Hint(string text) => host.Children.Add(new TextBlock { Text = text, Style = MenuStyle("MenuCaption") });
+        void Divide() => host.Children.Add(new Border { Style = MenuStyle("MenuDivider") });
+        void Select(string label, string[] values, int initial, Action<int> change)
+        {
+            var picker = new ComboBox { ItemsSource = values, SelectedIndex = initial };
+            picker.SelectionChanged += (_, _) =>
+            {
+                if (_closed || picker.SelectedIndex < 0) return;
+                change(picker.SelectedIndex);
+                SaveSettings();
+            };
+            Row(label, picker);
+        }
+        void Switch(string label, bool initial, Action<bool> change)
+        {
+            var toggle = new ToggleSwitch { IsOn = initial, OnContent = "开", OffContent = "关", MinWidth = 0 };
+            toggle.Toggled += (_, _) => { if (!_closed) change(toggle.IsOn); };
+            Row(label, toggle);
+        }
+
         var prefs = _vm.Prefs;
-        var theme = Select(["跟随系统", "浅色", "深色"], (int)prefs.Theme);
-        theme.SelectionChanged += (_,_) =>
+        Select("外观", ["跟随系统", "浅色", "深色"], (int)prefs.Theme, index =>
         {
-            if (theme.SelectedIndex < 0) return;
-            prefs.Theme = (ElementTheme)theme.SelectedIndex;
+            prefs.Theme = (ElementTheme)index;
             host.RequestedTheme = Root.RequestedTheme = prefs.Theme;
-            SaveSettings();
-        };
-        Row("外观", theme);
-        var unit = Select(["摄氏度 °C", "华氏度 °F"], prefs.Fahrenheit ? 1 : 0);
-        unit.SelectionChanged += (_,_) =>
+        });
+        Select("温度单位", ["摄氏度 °C", "华氏度 °F"], prefs.Fahrenheit ? 1 : 0, index =>
         {
-            prefs.Fahrenheit = unit.SelectedIndex == 1;
-            WeatherText(); DrawHours(); DrawWeek(); DrawDetails(); SaveSettings();
-        };
-        Row("温度单位", unit);
-        var update = new ToggleSwitch { IsOn = prefs.AutoRefresh, OnContent = "开", OffContent = "关", MinWidth = 0 };
-        update.Toggled += (_,_) => { prefs.AutoRefresh = update.IsOn; SaveSettings(); };
-        Row("每 15 分钟刷新",update);
-        var motion=Select(["标准","轻量","关闭"],(int)prefs.Quality);
-        motion.SelectionChanged+=(_,_) =>
+            prefs.Fahrenheit = index == 1;
+            WeatherText(); DrawHours(); DrawWeek(); DrawDetails(); LayoutExtensions();
+        });
+        Switch("每 15 分钟刷新", prefs.AutoRefresh, value => { prefs.AutoRefresh = value; SaveSettings(); });
+        Divide();
+        Select("天气动效", ["标准", "轻量", "关闭"], (int)prefs.Quality, index =>
         {
-            if (motion.SelectedIndex<0) return;
-            prefs.Quality=(MotionQuality)motion.SelectedIndex;
-            AnimateScene(); SaveSettings();
+            prefs.Quality = (MotionQuality)index;
+            LayoutAtlas(); AnimateScene(); SyncPrecipitationMotion();
+        });
+        if (!AnimationAllowed) Hint("Windows 已关闭动画，当前显示静态场景。");
+        Select("场景光影", ["标准", "节能", "精细"], (int)prefs.Illumination, index =>
+        {
+            prefs.Illumination = (LightQuality)index;
+            AnimateScene();
+        });
+        Switch("显示旅行者", prefs.ShowPerson, SetPerson);
+        Switch("环境音", prefs.Ambient, ToggleSound);
+        var action = _preview == null ? "进入场景演示" : "退出场景演示";
+        var change = new Button
+        {
+            Content = action, HorizontalAlignment = HorizontalAlignment.Stretch,
+            MinHeight = 36, Margin = new Thickness(0, 4, 0, 0)
         };
-        Row("天气动效",motion);
-        if (!AnimationAllowed)
-            host.Children.Add(Text("Windows 已关闭动画，当前显示静态场景。",12));
-        ToggleSwitch Switch(bool value) => new() { IsOn=value,OnContent="开",OffContent="关",MinWidth=0 };
-        var person=Switch(prefs.ShowPerson);
-        person.Toggled+=(_,_)=>SetPerson(person.IsOn);
-        Row("显示旅行者",person);
-        var audio=Switch(prefs.Ambient);
-        audio.Toggled+=(_,_)=>ToggleSound(audio.IsOn);
-        Row("环境音",audio);
-        host.Children.Add(new Border { Background=Divider,Height=1 });
-        var change=ButtonFor("场景演示",36);
-        change.Content=_preview==null?"进入场景演示":"退出场景演示";
-        change.Background=Subtle;
-        change.Click+=(_,_)=>{ _options.Hide(); SetPreview(_preview==null?"day":null); };
+        AutomationProperties.SetName(change, action);
+        change.Click += (_, _) => { _options.Hide(); SetPreview(_preview == null ? "day" : null); };
         host.Children.Add(change);
-        var keys=Text("Ctrl+F 搜索城市    Ctrl+M 明早风速",12);
-        keys.TextTrimming=TextTrimming.None;keys.TextWrapping=TextWrapping.Wrap;
-        host.Children.Add(keys);
-        var hint=Text("Oblivious 3.0   ·   环境音在后台静音。",12);
-        hint.TextTrimming=TextTrimming.None;hint.TextWrapping=TextWrapping.Wrap;
-        hint.Opacity=.78;
-        host.Children.Add(hint);
-        _options.Content = new ScrollViewer { MaxHeight = Math.Max(285, Root.ActualHeight - 124), Content = host };
+        Divide();
+        Hint("Ctrl+F 搜索地点　Ctrl+M 明早风速");
+        Hint("F6 天气导航　F5 刷新　·　Oblivious 3.4");
+        _options.Content = new ScrollViewer
+        {
+            MaxHeight = MenuHeight, Content = host, IsTabStop = false,
+            HorizontalScrollMode = ScrollMode.Disabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
+        };
     }
 }

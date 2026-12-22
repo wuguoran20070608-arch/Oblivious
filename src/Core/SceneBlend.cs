@@ -6,9 +6,11 @@ namespace Oblivious.Core;
 /// </summary>
 internal sealed class SceneBlend
 {
-    private readonly float[] weights=new float[SceneWeather.Menu.Length];
-    private readonly float[] origin=new float[SceneWeather.Menu.Length];
-    private readonly SceneWeather[] conditions=new SceneWeather[SceneWeather.Menu.Length];
+    // Spare slots keep same-weather city changes on the same timeline as wind and light.
+    public static int Capacity => SceneWeather.Menu.Length + 3;
+    private readonly float[] weights=new float[Capacity];
+    private readonly float[] origin=new float[Capacity];
+    private readonly SceneWeather[] conditions=new SceneWeather[Capacity];
     private int current=-1;
     private double age, duration;
     public int Count=>weights.Length;
@@ -18,9 +20,28 @@ internal sealed class SceneBlend
     public SceneWeather At(int i)=>conditions[i];
     public static int Index(string? key)=>Array.FindIndex(SceneWeather.Menu,x=>x.Key==key);
     public string? Key=>current<0?null:conditions[current].Key;
+    public static bool SameView(SceneWeather a,SceneWeather b) => a.Key == b.Key &&
+        a.Landscape?.Code == b.Landscape?.Code && (a.Landscape == null || (a.Night == b.Night && a.Morning == b.Morning &&
+        a.OpaqueCloud==b.OpaqueCloud && a.Illumination==b.Illumination &&
+        a.WallTime.Ticks/TimeSpan.TicksPerMinute==b.WallTime.Ticks/TimeSpan.TicksPerMinute));
+
+    public int Slot(SceneWeather s)
+    {
+        int primary=Index(s.Key);
+        if(primary<0)return -1;
+        if(current>=0 && SameView(conditions[current],s))return current;
+        for(int i=0;i<Count;i++)
+            if(weights[i]>0 && SameView(conditions[i],s))return i;
+        if(weights[primary]<=.0001f && current!=primary)return primary;
+        int best=primary;
+        for(int i=SceneWeather.Menu.Length;i<Count;i++)
+            if(i!=current && (best==current || weights[i]<weights[best]))best=i;
+        return best;
+    }
+
     public void Set(SceneWeather s,bool animate)
     {
-        int id=Index(s.Key);
+        int id=Slot(s);
         if(id<0)return;
         conditions[id]=s;
         if(!animate || current<0)
@@ -39,6 +60,9 @@ internal sealed class SceneBlend
     {
         age=duration;
         Array.Clear(weights);
+        // Drop references to old surfaces as soon as the fade is finished.
+        for(int i=0;i<Count;i++)
+            if(i!=current)conditions[i]=default;
         if(current>=0)weights[current]=1;
     }
     public bool Advance(double seconds)
@@ -65,7 +89,7 @@ internal sealed class SceneBlend
         {
             double value=0;
             for(int i=0;i<Count;i++)
-                if(conditions[i].Night && conditions[i].Key is not ("night" or "cloudnight" or "storm"))
+                if(conditions[i].Landscape == null && conditions[i].Night && conditions[i].Key is not ("night" or "cloudnight" or "storm"))
                     value+=.54*weights[i];
             return value;
         }

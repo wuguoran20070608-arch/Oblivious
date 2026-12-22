@@ -110,9 +110,9 @@ public sealed partial class MainWindow
             City=localWeather.City with {Name="新巴尔虎左旗气象观测点"},
             WindSpeed=double.NaN, WindDirection=-1, FeelsLike=double.NaN, Uv=double.NaN, Precipitation=double.NaN,
             VisibilityKm=double.NaN, Temperature=-18,Code=75, Days=[first,..localWeather.Days.Skip(1)],
-            Hours=[localWeather.Hours[0] with{ WindSpeed=double.NaN },..localWeather.Hours.Skip(1)]
+            Timeline=null, Hours=[localWeather.Hours[0] with{ WindSpeed=double.NaN },..localWeather.Hours.Skip(1)]
         };
-        _mode=2;
+        _metric=ForecastMetric.Wind;
         Apply(missing);
         await Task.Delay(580);
         await capture("missing",null);

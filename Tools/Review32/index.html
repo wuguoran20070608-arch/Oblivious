@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; media-src 'self' file:; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>风景验收 · Oblivious 3.2</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg aria-hidden="true" class="library" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="s-find" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15.5 15.5 5 5"/></symbol>
+ <symbol id="s-arrow" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+ <symbol id="s-star" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M6 6l12 12M18 6 6 18"/></symbol>
+ <symbol id="s-export" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+ <symbol id="s-zoom" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M4 15v5h5M20 15v5h-5"/></symbol>
+ <symbol id="s-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></symbol>
+</svg>
+<header class="mast">
+ <button class="mobile mini" id="catalog" aria-label="打开地点目录" aria-expanded="false"><svg><use href="#s-list"/></svg></button>
+ <img src="logo.png" alt="" width="32" height="32">
+ <div class="identity">Oblivious <span>3.2</span></div>
+ <span class="subtitle">风景验收</span>
+ <div class="push"></div>
+ <a class="toOverview" href="overview.html" target="_blank" rel="noopener">批次对照</a>
+ <a class="toOverview" href="report.html" target="_blank" rel="noopener">验收报告</a>
+ <button id="review" class="subtle">我的记录 <strong id="total">0</strong></button>
+ <button id="save" title="下载本机验收记录为 JSON"><svg><use href="#s-export"/></svg>导出</button>
+ <button id="help" class="mini" aria-label="使用说明" title="使用说明">?</button>
+</header>
+<div class="shell">
+ <button id="dimmer" hidden aria-label="关闭地点目录"></button>
+ <aside id="rail" aria-label="验收地点">
+  <div class="filters">
+   <div class="lookup"><svg><use href="#s-find"/></svg><input type="search" id="find" placeholder="区县、地标、拼音或代码" aria-label="检索地点" autocomplete="off" spellcheck="false"></div>
+   <div class="pair"><select id="city" aria-label="城市"></select><select id="batch" aria-label="验收批次"></select></div>
+   <div class="count"><span id="matches" aria-live="polite"></span><button id="showAll" class="link">全部地点</button></div>
+  </div>
+  <nav id="places" aria-label="地点列表"></nav>
+  <div class="jump"><button id="previous" title="上一幅 · ←" aria-label="上一幅"><svg><use href="#s-arrow"/></svg></button><span id="where"></span><button id="next" title="下一幅 · →" aria-label="下一幅"><svg class="reverse"><use href="#s-arrow"/></svg></button></div>
+ </aside>
+ <main id="main" tabindex="-1">
+  <div class="canvas">
+   <div class="headline">
+    <div><p class="crumb" id="place"></p><h1 id="title" aria-live="polite">正在载入风景</h1></div>
+    <div id="verdict" class="pair"></div>
+   </div>
+   <nav id="modes" aria-label="查看方式"></nav>
+   <section id="media" aria-label="风景与图层"></section>
+   <section id="details" aria-label="核对记录"></section>
+   <footer>Oblivious 3.2.0　·　WinUI 3 实机采样　·　天气读数为演示值，地标为实景参考插画</footer>
+  </div>
+ </main>
+</div>
+<dialog id="panel"><div class="dialogHead"><h2 id="panelTitle"></h2><button class="mini" aria-label="关闭" id="close">×</button></div><div id="panelBody"></div></dialog>
+<div id="notice" role="status"></div>
+<noscript>请在启用 JavaScript 的浏览器中打开本地验收页。也可直接打开 plates、frames 和 films 文件夹查看素材。</noscript>
+<script src="data.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>

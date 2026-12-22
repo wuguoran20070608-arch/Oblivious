@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; media-src 'self' file:; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<title>边缘放大 · Oblivious 3.2</title>
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="overview.css">
+<link rel="stylesheet" href="edges.css">
+</head>
+<body class="book edge">
+ <header class="mast"><img src="logo.png" alt="" width="32" height="32"><div class="identity">Oblivious <span>3.2</span></div>
+ <span class="subtitle">边缘放大</span><div class="push"></div><a href="report.html#tests">回到报告</a><a href="index.html" id="place">逐幅验收 →</a></header>
+ <main class="paper">
+ <p class="series">画面复查　/　抗锯齿边缘</p>
+ <h1 id="title">边缘放大</h1>
+ <div id="filter">
+ <label>测试 <select id="series" aria-label="测试"></select></label><label>通道 <select id="channel" aria-label="通道"></select></label>
+ <label>地点 <select id="scope" aria-label="地点"></select></label>
+ <div class="push"></div><span id="count"></span>
+ </div>
+ <div id="pager"><button id="prev" aria-label="上一画面">←</button><select id="scene" aria-label="选择画面"></select><button id="next" aria-label="下一画面">→</button></div>
+ <div id="body">
+  <figure id="overview">
+   <div class="edgeFrame"><img id="shot" alt=""><svg id="marks" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg></div>
+   <figcaption id="caption"></figcaption>
+   <p class="lede" id="hint">黄色圆环标出当前点，细圆点为同帧同通道的其他样本。点图可选择最近的样本。用右侧滑块逐点查看。</p>
+  </figure>
+  <div id="magnifier">
+   <div class="segment" id="buttons"><button id="photo" aria-pressed="true">合成图</button><button id="mask" aria-pressed="false">检测层</button></div>
+   <div id="micro"><img id="detail" alt="采样像素附近的局部放大图"><i aria-hidden="true"></i></div>
+   <div class="walk"><button id="last" aria-label="上一个点">−</button><input type="range" min="1" max="1" value="1" id="point" aria-label="复查采样点"><button id="more" aria-label="下一个点">+</button><output id="label" for="point"></output></div>
+   <p id="numbers" aria-live="polite"></p>
+   <p id="meaning"></p>
+  </div>
+ </div>
+ <p class="edgeNote">只列出像素中心落在有效分区外、紧邻有效区的混合样本。一个横幅逻辑像素为 1 DIP。距离为按 1/16 DIP 细分搜索得到的最近可用点距离。覆盖值按检测图层读取，范围 0–255。并非画面亮度或灯泡功率。</p>
+ <p class="edgeNote">放大图保持硬像素边界。取样点在图边缘时，画布外的斜纹区没有数据。点「逐幅验收」可看本帧的上下文并记录意见。</p>
+ <footer><a href="report.html#tests">查看覆盖和数据</a><a id="original" target="_blank" rel="noopener">查看整张原图 ↗</a></footer>
+ </main>
+ <script src="data.js"></script><script src="edge-data.js"></script><script src="edges.js"></script>
+</body>
+</html>

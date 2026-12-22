@@ -1,0 +1,89 @@
+#if VERIFY
+// Verification-only partial class for a scratch copy of the 3.1 sources.
+// The app's artwork, UI, layout and renderer are unchanged.
+using Microsoft.Graphics.Canvas;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.Graphics.Imaging;
+using Windows.UI;
+using Oblivious.Core;
+using System.Runtime.InteropServices.WindowsRuntime;
+
+namespace Oblivious;
+
+public sealed partial class MainWindow
+{
+    private static async Task<(int Width,int Height,byte[] Data)> Read(FrameworkElement element)
+    {
+        // Render in native pixels first. Truncating 235 / 2 before RenderAsync
+        // would lose a row on the 200% desktop and would offset the mask.
+        var frame=new RenderTargetBitmap();
+        await frame.RenderAsync(element);
+        var data=(await frame.GetPixelsAsync()).ToArray();
+        int w=(int)Math.Round(element.ActualWidth),h=(int)Math.Round(element.ActualHeight);
+        if(w==frame.PixelWidth && h==frame.PixelHeight)return (w,h,data);
+        var gpu=CanvasDevice.GetSharedDevice();
+        using var bmp=CanvasBitmap.CreateFromBytes(gpu,data,frame.PixelWidth,frame.PixelHeight,
+            Windows.Graphics.DirectX.DirectXPixelFormat.B8G8R8A8UIntNormalized,96);
+        using var normalized=new CanvasRenderTarget(gpu,w,h,96);
+        using(var ds=normalized.CreateDrawingSession())
+        {
+            ds.Clear(Color.FromArgb(255,0,0,0));
+            ds.DrawImage(bmp,new Windows.Foundation.Rect(0,0,w,h),bmp.Bounds);
+        }
+        return (w,h,normalized.GetPixelBytes());
+    }
+
+    private async Task Baseline(Action<int,int> resize)
+    {
+        _vm.Prefs.Quality=MotionQuality.Still;
+        _vm.Prefs.AutoRefresh=false;
+        _vm.Prefs.ShowPerson=true;
+        SetPreview("day");
+        var ids=PlaceIndex.All.OrderBy(p=>p.Code);
+        using var log=new StreamWriter(Path.Combine(Probe.Dir,"before.csv"));
+        log.WriteLine("code,weather,layout,width,height,landmark");
+        int n=0;
+        foreach(var (layout,w,h,expanded) in new[]{("full",1180,758,true),("banner",1180,696,false),("slim",500,800,false)})
+        {
+            resize(w,h);
+            await Task.Delay(260);
+            if(_expanded!=expanded)ToggleExpansion();
+            await Task.Delay(225);
+            if(layout=="banner"){Hero.Height=235;await Task.Delay(80);}
+            foreach(var place in ids)
+            {
+                _samplePlace=place.City;
+                string[] cases=place.Code is "420111" or "420106" or "420116" or "510108" or "120106" or "310115" or "500103" or "110106"
+                    ?Scenes.Select(v=>v.Key).ToArray():["day","night"];
+                foreach(var key in cases)
+                {
+                    SetPreview(key);
+                    for(int j=0;j<200 && (_isDecoding || _atmosphere.Blend.InFlight ||
+                        _committed.Landscape?.Code!=place.Code || _committed.Key!=key || _zooming);j++)await Task.Delay(12);
+                    if(_isDecoding || _committed.Landscape?.Code!=place.Code || _committed.Key!=key ||
+                        _atmosphere.DrawErrors!=0 || _atmosphere.Blend.InFlight)throw new Exception(place.Code+"/"+key);
+                    if(_outOfView || Scroller.VerticalOffset>1) {Scroller.ChangeView(null,0,null,true);await Task.Delay(55);}
+                    Root.UpdateLayout();
+                    CheckViewport();
+                    int before=_atmosphere.Frames;
+                    _atmosphere.Redraw();
+                    if(_atmosphere.Frames==before)throw new Exception("No frame");
+                    await Task.Delay(45);
+                    var frame=await Read(Hero);
+                    if(frame.Width!=(layout=="slim"?472:1132) || frame.Height!=(layout=="slim"?222:layout=="banner"?235:480))
+                        throw new Exception($"Size mismatch {frame.Width}x{frame.Height}");
+                    using var file=File.Create(Path.Combine(Probe.Dir,$"{place.Code}-{key}-{layout}.jpg"));
+                    using var stream=file.AsRandomAccessStream();
+                    var encoder=await BitmapEncoder.CreateAsync(BitmapEncoder.JpegEncoderId,stream);
+                    encoder.SetPixelData(BitmapPixelFormat.Bgra8,BitmapAlphaMode.Ignore,(uint)frame.Width,(uint)frame.Height,96,96,frame.Data);
+                    await encoder.FlushAsync();
+                    log.WriteLine($"{place.Code},{key},{layout},{frame.Width},{frame.Height},{place.Landmark}");
+                    if(++n%100==0)Probe.Write($"3.1 at {place.Code} {n}");
+                }
+            }
+        }
+        Probe.Write($"PASS 3.1 real composites {n}");
+    }
+}
+#endif

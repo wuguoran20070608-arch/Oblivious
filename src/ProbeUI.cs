@@ -46,38 +46,46 @@ public sealed partial class MainWindow
         }
         var initial=_vm.Report!;
         var cache=Path.Combine(Probe.Dir,"Cache");
-        string cacheFile=Directory.GetFiles(cache,"forecast-v1-"+initial.City.Key+".json").Single();
+        string cacheFile=Directory.GetFiles(cache,"forecast-v2-"+initial.City.Key+".json").Single();
         var timestamp=File.GetLastWriteTimeUtc(cacheFile);
         if(which is "all" or "widgets")
         {
             Expect(_atmosphere.Ready,"drawing surface");
-            Expect(Hit(TravelerTarget) && TravelerTarget.IsTabStop && TravelerTarget.Flyout==_wardrobe,"clickable character and flyout");
+            Expect(TravelerTarget.Visibility==Visibility.Collapsed && _atmosphere.PresentedOutfit==null &&
+                Hit(OutfitButton),"no floating character in Wuhan aerial with clothing information accessible");
             Expect(Hit(Expand) && Hit(DemoStart) && Hit(OutfitButton) && Hit(AudioToggle) && Hit(Refresh),"toolbar hit targets");
-            Expect(Hit(Search) && Hit(Cities) && Hit(Settings),"title bar input regions");
+            Expect(Hit(Search) && Hit(Locate) && Hit(Cities) && Hit(Settings),"title bar input regions");
             Expect(Week.Children.Count==7 && Week.Children.OfType<Button>().All(c=>c.IsTabStop && AutomationProperties.GetName(c).Contains("年")),"seven focusable daily buttons");
             var day=DayPanel(initial.Days[3]);
             Expect(((TextBlock)day.Children[0]).Text.Contains(initial.Days[3].Date.ToString("yyyy年M月d日")),"date details");
-            int page=Slots;
+            int page=_timeline.Dates[_dayIndex+1].Range.First;
             await Invoke(Next);Expect(_offset==page,"hour page 2");
             for(int step=0;step<18 && Next.IsEnabled;step++)await Invoke(Next);
-            Expect(_offset==initial.Hours.Length-page && !Next.IsEnabled,"hour last page");
-            await Invoke(Prev);Expect(_offset<initial.Hours.Length-page,"hour previous page");
+            Expect(_offset+Slots==HourCount && !Next.IsEnabled,"hour last page");
+            await Invoke(Prev);Expect(_offset+Slots<HourCount,"hour previous page");
             for(int step=0;step<18 && Prev.IsEnabled;step++)await Invoke(Prev);
             Expect(_offset==0 && !Prev.IsEnabled,"hour return");
-            await Invoke((Button)Tabs.Children[1]);Expect(_mode==1,"precipitation chart");
-            await Invoke((Button)Tabs.Children[2]);Expect(_mode==2,"wind chart");
-            await Invoke((Button)Tabs.Children[0]);Expect(_mode==0,"temperature chart");
+            await Invoke((Button)Tabs.Children[1]);Expect(_metric==ForecastMetric.Precipitation,"precipitation chart");
+            await Invoke((Button)Tabs.Children[2]);Expect(_metric==ForecastMetric.Wind,"wind chart");
+            await Invoke((Button)Tabs.Children[0]);Expect(_metric==ForecastMetric.Overview,"temperature chart");
             var late=initial.Time.Date.AddHours(22);
-            _vm.Report=initial with{Time=late,Hours=initial.Hours.Select((v,j)=>v with{Time=late.AddHours(j)}).ToArray()};
-            DrawHours();
-            string Third() => _hourPool[2].When.Text;
-            Expect(Third().Contains("明天") && Third().Contains("00"),"midnight date marker");
+            _vm.Report=initial with{Time=late,Timeline=null,Hours=initial.Hours.Select((v,j)=>v with{Time=late.AddHours(j)}).ToArray()};
+            LoadTimeline(_vm.Report,true);DrawHours();
+            string Third() => AutomationProperties.GetName(_hourPool[2].Button);
+            Expect(Third().Contains("明天") && Third().Contains("00:00") && Curve.Children.OfType<TextBlock>().Any(t=>t.Text.Contains("周") || t.Text.Contains("/")),"midnight date marker");
             await capture("midnight",HourlyCard);
-            _vm.Report=initial;DrawHours();
+            _vm.Report=initial;LoadTimeline(initial,true);DrawHours();
             await Invoke(DemoStart);
             Expect(Place.Text=="场景演示" && _preview=="day" && EndPreview.Visibility==Visibility.Visible &&
                 RealDataTitle.Text.Contains(initial.City.Name) && _vm.Report==initial,"demo split");
+            HeatSlider.Value=-5;
+            await Task.Delay(490);
+            Expect(Today.Text.Contains("羽绒") && _atmosphere.PresentedOutfit==null,"aerial clothing follows current dial");
+            _samplePlace=PlaceIndex.All.Single(p=>p.Code=="420111").City;
+            AnimateScene();
             for(int i=0;i<50 && _isDecoding;i++)await Task.Delay(40);
+            await Task.Delay(510);
+            Expect(Hit(TravelerTarget) && TravelerTarget.IsTabStop && TravelerTarget.Flyout==_wardrobe,"clickable character and flyout");
             var image=DisplayedPhoto;
             var t0=_atmosphere.SimTime;
             SpeedSlider.Value=37; DirectionSlider.Value=90; HeatSlider.Value=-5;
@@ -106,7 +114,8 @@ public sealed partial class MainWindow
             Expect(TravelerTarget.Visibility==Visibility.Visible,"restore character");
             await Invoke(EndPreview);
             Expect(_preview==null && _vm.Report==initial && Place.Text==initial.City.Name &&
-                File.GetLastWriteTimeUtc(cacheFile)==timestamp && _conditions==SceneWeather.Live(initial),"exit restores live data and preserves cache");
+                File.GetLastWriteTimeUtc(cacheFile)==timestamp && _conditions==(SceneWeather.Live(initial) with
+                { Landscape=PlaceIndex.For(initial.City) }),"exit restores live data and preserves cache");
             _vm.Prefs.Fahrenheit=true; WeatherText();DrawHours();DrawWeek();DrawDetails();
             Expect(Feels.Text.Contains("°F") && Temp.Text==_vm.Degree(initial.Temperature),"Fahrenheit display");
             _vm.Prefs.Fahrenheit=false;WeatherText();
@@ -180,6 +189,9 @@ public sealed partial class MainWindow
             _vm.Data=online;
             await LoadCityAsync(initial.City);
             Expect(_vm.Report is {IsCached:false} && _atmosphere.Running,"online recovery");
+            Expect(_navItems.Count == _sections.Count && NavLinks.Children.Count == _sections.Count &&
+                Tabs.Children.Count == Metrics.Length && MetricMenu.Items.Count == Metrics.Length,
+                "recovery keeps a single set of weather controls");
         }
         if (which is "all" or "sound")
         {

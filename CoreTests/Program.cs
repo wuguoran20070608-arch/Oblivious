@@ -12,10 +12,78 @@ void Check(bool condition, string test)
     if (!condition) throw new InvalidOperationException(test);
     checks++;
 }
+if(args.Contains("--location-timing"))
+{
+    var timer=System.Diagnostics.Stopwatch.StartNew();
+    var loaded=PlaceIndex.All.Count;
+    timer.Stop();
+    Check(loaded==196, "complete directory for benchmark");
+    Console.WriteLine(FormattableString.Invariant($"load,0,{timer.Elapsed.TotalMilliseconds:F4}"));
+    foreach (var radius in new[] {50,17000,46000,50001})
+        for (int i=0;i<=30;i++)
+        {
+            timer.Restart();
+            var result=PlaceIndex.Locate(30.514,114.414,radius);
+            timer.Stop();
+            Check(radius switch {50 => result.Certain != null, 50001 => result.Cities.Length==0,
+                _ => result.Cities.Length==1}, "stable repeated matches");
+            Console.WriteLine(FormattableString.Invariant($"{radius},{i},{timer.Elapsed.TotalMilliseconds:F4}"));
+        }
+    return;
+}
+if(args.Contains("--index-unavailable"))
+{
+    Check(PlaceIndex.Locate(30.514,114.414,50) is {Outcome:LocationOutcome.IndexUnavailable, Certain:null},
+        "broken index never switches city");
+    Check(WeatherService.Popular.Count==12, "manual city choices survive missing index");
+    Console.WriteLine($"PASS {checks} unavailable index assertions");
+    return;
+}
+if(args.Contains("--reverse-simulation"))
+{
+    await ReverseLookupChecks.Run(Check);
+    Console.WriteLine($"PASS {checks} reverse lookup simulations");
+    return;
+}
+if(args.Contains("--special34")){
+    await HazardChecks.Online(Check,cache);
+    Console.WriteLine($"PASS {checks} specialty data checks");
+    return;
+}
+if(args.Length==2 && args[0]=="--sample34"){
+    HazardChecks.Samples(Check,args[1]);
+    Console.WriteLine($"PASS {checks} dated replays");
+    return;
+}
+if(args.Contains("--maps34")){
+    await UpdateChecks.MapsLive(Check,cache);
+    Console.WriteLine($"PASS {checks} live map checks");
+    return;
+}
+if(args.Contains("--34") || args.Length==0){
+    await UpdateChecks.Run(Check);
+    HazardChecks.Offline(Check);
+    Console.WriteLine($"PASS {checks} integration core assertions");
+    if(args.Contains("--34"))return;
+}
+if(args.Contains("--stages"))
+{
+    StageChecks.Run(Check,args.Contains("--partial"));
+    Console.WriteLine($"PASS {checks} scene assertions");
+    return;
+}
+if (!args.Contains("--motion") && !args.Contains("--places"))
+{
+    await ForecastChecks.Run(Check);
+    Console.WriteLine($"PASS {checks} hourly forecast assertions");
+    if (args.Contains("--hourly")) return;
+}
 MotionChecks.Run(Check);
 if(args.Contains("--motion")){Console.WriteLine($"PASS {checks} motion assertions");return;}
 var offline = new WeatherService(cache, new HttpClient(new Offline()));
 var online = new WeatherService(cache);
+await PlaceChecks.Run(offline,Check,args.Contains("--pilot"));
+if(args.Contains("--places")){Console.WriteLine($"PASS {checks} motion and geography assertions");return;}
 Check(city.Label == "武汉 · 湖北 · 中国", "city label");
 Check(city.Key == "30.58333_114.26667", "culture-invariant key");
 Check((await offline.SearchAsync("武汉市")).First() == city, "suffix");
@@ -58,11 +126,12 @@ var legacy=WeatherService.Parse(System.Text.Json.JsonSerializer.SerializeToUtf8B
 Check(legacy.Hours.Length==24 && double.IsNaN(legacy.Hours[1].WindSpeed),"legacy horizon and true wind gap");
 Check((legacy with {Time=w.Time.Date,Hours=legacy.Hours.Select((h,i)=>h with{Time=w.Time.Date.AddHours(i)}).ToArray()}).MorningIndex==-1,"early legacy morning absent");
 var polar = JsonNode.Parse(valid)!["daily"]!;
-var midnight = polar["time"]![0]!.GetValue<long>();
-polar["sunrise"]![0] = midnight;
+int todayIndex=w.Timeline!.Today;
+var midnight = polar["time"]![todayIndex]!.GetValue<long>();
+polar["sunrise"]![todayIndex] = midnight;
 foreach (long sunSeconds in new long[] { 0, 86400 })
 {
-    polar["sunset"]![0] = midnight + sunSeconds;
+    polar["sunset"]![todayIndex] = midnight + sunSeconds;
     var day = WeatherService.Parse(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(polar.Root),
         city, DateTimeOffset.UtcNow, false).Days[0];
     Check(day.Sunrise == null && day.Sunset == null, "polar daily boundaries");
